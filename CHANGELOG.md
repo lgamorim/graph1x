@@ -81,6 +81,10 @@ All notable changes to Graph1x are documented in this file. The format follows
   matched against the `attr.name` of the edge keys; a data element whose key id
   equals `weightKey` still takes precedence.
 
+- `GraphMl.ParseDocument` threw `FormatException` on boolean attributes written
+  as `True` / `False`, as NetworkX writes them, or with surrounding whitespace.
+  Boolean values are now trimmed and compared case-insensitively.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

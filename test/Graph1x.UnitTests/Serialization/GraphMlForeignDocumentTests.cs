@@ -16,6 +16,16 @@ public class GraphMlForeignDocumentTests
         </graphml>
         """;
 
+    private static string BooleanDocument(string value) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+          <key id="d0" for="node" attr.name="active" attr.type="boolean"/>
+          <graph edgedefault="undirected">
+            <node id="a"><data key="d0">{value}</data></node>
+          </graph>
+        </graphml>
+        """;
+
     [Fact]
     public void ParseDirectedWeighted_KeyIdDiffersFromAttributeName_ReadsTheWeight()
     {
@@ -106,5 +116,33 @@ public class GraphMlForeignDocumentTests
         var graph = GraphMl.ParseDirectedWeighted(Xml);
 
         Assert.Equal(1.5, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Theory]
+    [InlineData("True", true)]
+    [InlineData("False", false)]
+    [InlineData("TRUE", true)]
+    [InlineData(" true ", true)]
+    [InlineData("\n      false\n    ", false)]
+    [InlineData("1", true)]
+    [InlineData("0", false)]
+    public void ParseDocument_BooleanWrittenInAnotherCasing_IsParsed(string text, bool expected)
+    {
+        var xml = BooleanDocument(text);
+
+        var document = GraphMl.ParseDocument(xml);
+
+        Assert.Equal(expected, document.VertexData["a"]["active"]);
+    }
+
+    [Theory]
+    [InlineData("yes")]
+    [InlineData("")]
+    [InlineData("truee")]
+    public void ParseDocument_BooleanThatIsNotOne_ThrowsFormatException(string text)
+    {
+        var xml = BooleanDocument(text);
+
+        Assert.Throws<FormatException>(() => GraphMl.ParseDocument(xml));
     }
 }

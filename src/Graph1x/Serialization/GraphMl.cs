@@ -187,7 +187,9 @@ public static class GraphMl
     private static object ParseTypedValue(string text, GraphAttributeType type, string name) => type switch
     {
         GraphAttributeType.String => text,
-        GraphAttributeType.Bool => text switch
+        // Trimmed and lower-cased first: the numeric parsers below already
+        // ignore surrounding whitespace, and NetworkX writes True / False.
+        GraphAttributeType.Bool => text.Trim().ToLowerInvariant() switch
         {
             "true" or "1" => true,
             "false" or "0" => false,
