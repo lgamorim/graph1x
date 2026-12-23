@@ -206,9 +206,13 @@ public class MermaidExportTests
         Assert.Contains("v0[\"z\"]", mermaid);
         Assert.Contains("v1[\"a\"]", mermaid);
         Assert.Contains("v2[\"m\"]", mermaid);
-        Assert.True(
-            mermaid.IndexOf("v0 --> v1", StringComparison.Ordinal)
-            < mermaid.IndexOf("v1 --> v2", StringComparison.Ordinal));
+        // IndexOf answers -1 for a missing line, which is "before" anything,
+        // so each line has to be found before the two are compared.
+        var first = mermaid.IndexOf("    v0 --> v1\n", StringComparison.Ordinal);
+        var second = mermaid.IndexOf("    v1 --> v2\n", StringComparison.Ordinal);
+        Assert.True(first >= 0, "The first edge line is missing.");
+        Assert.True(second >= 0, "The second edge line is missing.");
+        Assert.True(first < second);
     }
 
     [Fact]
