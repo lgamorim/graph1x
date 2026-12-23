@@ -6,6 +6,8 @@ All notable changes to Graph1x are documented in this file. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-23
+
 ### Fixed
 
 - `DinicMaximumFlow` threw `ArgumentOutOfRangeException` on some floating-point
