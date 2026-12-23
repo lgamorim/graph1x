@@ -162,6 +162,11 @@ All notable changes to Graph1x are documented in this file. The format follows
 - `GraphGenerator.WattsStrogatz` reported an out-of-range `rewiringProbability`
   under the parameter name `edgeProbability`, which the method does not have.
 
+- `ToMermaid` reported an undefined `MermaidDirection` under the parameter name
+  `direction`, which the method does not have, and without the value. The
+  `ArgumentOutOfRangeException` now names `options`, carries the value, and is
+  listed in the method's documentation.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

@@ -230,4 +230,17 @@ public class MermaidExportTests
 
         Assert.Contains("v0 --- v1", graph.ToMermaid());
     }
+
+    [Fact]
+    public void ToMermaid_DirectionOutsideTheEnum_ThrowsNamingTheOptionsArgument()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        var options = new MermaidExportOptions<string, Edge<string>> { Direction = (MermaidDirection)7 };
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => graph.ToMermaid(options));
+
+        Assert.Equal("options", exception.ParamName);
+        Assert.Equal((MermaidDirection)7, exception.ActualValue);
+        Assert.Contains("Direction", exception.Message);
+    }
 }

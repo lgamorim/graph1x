@@ -33,6 +33,7 @@ public static class GraphMermaidExtensions
     /// <param name="options">Rendering options.</param>
     /// <returns>The Mermaid document: <c>--&gt;</c> edges for directed graphs, <c>---</c> for undirected ones.</returns>
     /// <exception cref="ArgumentNullException">Either argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The <c>Direction</c> of <paramref name="options"/> is not a defined <see cref="MermaidDirection"/> value.</exception>
     public static string ToMermaid<TVertex, TEdge>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
         MermaidExportOptions<TVertex, TEdge> options)
@@ -95,7 +96,12 @@ public static class GraphMermaidExtensions
         MermaidDirection.LeftToRight => "LR",
         MermaidDirection.BottomToTop => "BT",
         MermaidDirection.RightToLeft => "RL",
-        _ => throw new ArgumentOutOfRangeException(nameof(direction)),
+        // Reported against the public method's parameter: the caller never
+        // passed anything called "direction".
+        _ => throw new ArgumentOutOfRangeException(
+            "options",
+            direction,
+            $"Direction is not a defined {nameof(MermaidDirection)} value."),
     };
 
     private static void AppendEscaped(StringBuilder builder, string value)
