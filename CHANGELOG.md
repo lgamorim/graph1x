@@ -66,6 +66,13 @@ All notable changes to Graph1x are documented in this file. The format follows
   unchanged; code that cast a result to `List<T>` or `HashSet<T>` no longer
   can.
 
+- `Subgraph` stored the vertex instances passed in the selection instead of
+  the graph's own. With a custom comparer the subgraph's vertices then differed
+  from its edges' endpoints (`"LISBON"` as a vertex, `"Lisbon"` on the edge),
+  and with vertices compared by key it held the caller's lookup objects rather
+  than the stored ones. The subgraph now holds the source graph's instances,
+  still in the order of the selection.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
