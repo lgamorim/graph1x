@@ -588,18 +588,23 @@ public static class GraphCentralityExtensions
     /// Unlike eigenvector centrality it stays meaningful on DAGs.
     /// Convergence requires <paramref name="alpha"/> below the reciprocal of
     /// the spectral radius; past the iteration cap the current values are
-    /// returned as-is.
+    /// returned as-is. An <paramref name="alpha"/> large enough for the
+    /// scores to overflow before the cap is rejected.
     /// </summary>
     /// <typeparam name="TVertex">The vertex type.</typeparam>
     /// <typeparam name="TEdge">The edge type.</typeparam>
     /// <param name="graph">The graph to measure.</param>
-    /// <param name="alpha">The attenuation factor, above 0; 0.1 is the classic choice.</param>
-    /// <param name="beta">The base score every vertex starts from.</param>
+    /// <param name="alpha">The attenuation factor, finite and above 0; 0.1 is the classic choice.</param>
+    /// <param name="beta">The base score every vertex starts from; finite.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
     /// <param name="tolerance">The L1 convergence threshold.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between iterations.</param>
     /// <returns>Katz centrality per vertex, L2-normalized (empty for the empty graph).</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="alpha"/> is not positive or <paramref name="maxIterations"/> is below 1.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="alpha"/> is not a positive finite number, <paramref name="beta"/> is not finite,
+    /// <paramref name="maxIterations"/> is below 1, or <paramref name="alpha"/> is so far above the
+    /// reciprocal of the spectral radius that the scores overflowed.
+    /// </exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static IReadOnlyDictionary<TVertex, double> KatzCentrality<TVertex, TEdge>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
@@ -613,7 +618,18 @@ public static class GraphCentralityExtensions
     {
         ArgumentNullException.ThrowIfNull(graph);
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(alpha);
+        // Not ThrowIfNegativeOrZero: it lets through +infinity and any NaN whose
+        // sign bit is clear.
+        if (!double.IsFinite(alpha) || alpha <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(alpha), alpha, "alpha must be a positive finite number.");
+        }
+
+        if (!double.IsFinite(beta))
+        {
+            throw new ArgumentOutOfRangeException(nameof(beta), beta, "beta must be a finite number.");
+        }
+
         ArgumentOutOfRangeException.ThrowIfLessThan(maxIterations, 1);
 
         var count = graph.VertexCount;
@@ -654,16 +670,52 @@ public static class GraphCentralityExtensions
             }
         }
 
-        var norm = Math.Sqrt(scores.Values.Sum(score => score * score));
-        if (norm > 0.0)
+        NormalizeKatzScores(scores, alpha);
+        return scores;
+    }
+
+    /// <summary>
+    /// L2-normalizes the scores in place. A run that has not converged can
+    /// leave scores whose squares overflow (or underflow) although the scores
+    /// themselves are representable, so they are scaled by the largest
+    /// magnitude before squaring; dividing by a naive norm would turn such a
+    /// vector into all zeros. Scores that are no longer finite cannot be
+    /// normalized at all and are reported against <paramref name="alpha"/>.
+    /// </summary>
+    private static void NormalizeKatzScores<TVertex>(Dictionary<TVertex, double> scores, double alpha)
+        where TVertex : notnull
+    {
+        var largest = 0.0;
+        foreach (var score in scores.Values)
         {
-            foreach (var vertex in scores.Keys.ToList())
-            {
-                scores[vertex] /= norm;
-            }
+            largest = Math.Max(largest, Math.Abs(score)); // NaN propagates through Math.Max
         }
 
-        return scores;
+        if (!double.IsFinite(largest))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(alpha),
+                alpha,
+                "Katz centrality diverged and the scores overflowed; alpha must be below the reciprocal of the graph's spectral radius.");
+        }
+
+        if (largest == 0.0)
+        {
+            return;
+        }
+
+        var sumOfSquares = 0.0;
+        foreach (var score in scores.Values)
+        {
+            var scaled = score / largest;
+            sumOfSquares += scaled * scaled;
+        }
+
+        var norm = Math.Sqrt(sumOfSquares);
+        foreach (var vertex in scores.Keys.ToList())
+        {
+            scores[vertex] = scores[vertex] / largest / norm;
+        }
     }
 
     /// <summary>

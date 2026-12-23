@@ -28,6 +28,16 @@ All notable changes to Graph1x are documented in this file. The format follows
   path, so it is accepted again. Zero weights between distinct vertices, and
   negative weights anywhere, are still rejected.
 
+- `KatzCentrality` returned `0.0` for every vertex, or `NaN` for every vertex,
+  when the iteration had not converged and the scores had grown large — which
+  the default `alpha` of 0.1 already does on dense graphs. The final
+  normalization squared the scores and overflowed. The scores are now scaled
+  before squaring, so the current values come back L2-normalized as documented;
+  when the scores themselves have overflowed, `ArgumentOutOfRangeException` is
+  thrown for `alpha`. A `NaN` or infinite `alpha` or `beta` is rejected up front
+  (`double.NaN` was, but not every NaN). Scores too small to square are now
+  normalized as well, instead of being returned as they were.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
