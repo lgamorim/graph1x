@@ -159,6 +159,9 @@ All notable changes to Graph1x are documented in this file. The format follows
   selector returned `null` or `GraphName` was `null`. A `null` is now written
   as an empty string.
 
+- `GraphGenerator.WattsStrogatz` reported an out-of-range `rewiringProbability`
+  under the parameter name `edgeProbability`, which the method does not have.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

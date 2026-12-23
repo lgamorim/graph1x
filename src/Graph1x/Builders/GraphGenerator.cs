@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Graph1x.Edges;
 
 namespace Graph1x.Builders;
@@ -320,9 +321,13 @@ public static class GraphGenerator
         return graph;
     }
 
-    private static void ValidateProbability(double edgeProbability)
+    // The caller's own argument is captured so that the exception names the
+    // parameter of the public method, not this helper's.
+    private static void ValidateProbability(
+        double probability,
+        [CallerArgumentExpression(nameof(probability))] string? paramName = null)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(edgeProbability);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(edgeProbability, 1.0);
+        ArgumentOutOfRangeException.ThrowIfNegative(probability, paramName);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(probability, 1.0, paramName);
     }
 }
