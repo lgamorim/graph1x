@@ -429,10 +429,13 @@ public static class GraphCentralityExtensions
     /// <param name="graph">The directed graph to rank.</param>
     /// <param name="damping">The damping factor in [0, 1]; 0.85 is the classic choice.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
-    /// <param name="tolerance">The L1 convergence threshold.</param>
+    /// <param name="tolerance">The L1 convergence threshold, zero or above; with zero the iteration runs until nothing changes or the cap is reached.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between power iterations.</param>
     /// <returns>PageRank per vertex, summing to 1 (empty for the empty graph).</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Damping leaves [0, 1] or <paramref name="maxIterations"/> is below 1.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// Damping leaves [0, 1], <paramref name="maxIterations"/> is below 1, or
+    /// <paramref name="tolerance"/> is negative or not a number.
+    /// </exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static IReadOnlyDictionary<TVertex, double> PageRank<TVertex, TEdge>(
         this IDirectedGraph<TVertex, TEdge> graph,
@@ -448,6 +451,7 @@ public static class GraphCentralityExtensions
         ArgumentOutOfRangeException.ThrowIfNegative(damping);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(damping, 1.0);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxIterations, 1);
+        ThrowIfToleranceCannotBeMet(tolerance);
 
         var count = graph.VertexCount;
         var ranks = new Dictionary<TVertex, double>(graph.VertexComparer);
@@ -519,10 +523,12 @@ public static class GraphCentralityExtensions
     /// <typeparam name="TEdge">The edge type.</typeparam>
     /// <param name="graph">The graph to measure.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
-    /// <param name="tolerance">The L1 convergence threshold.</param>
+    /// <param name="tolerance">The L1 convergence threshold, zero or above; with zero the iteration runs until nothing changes or the cap is reached.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between power iterations.</param>
     /// <returns>Eigenvector centrality per vertex, L2-normalized (empty for the empty graph).</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxIterations"/> is below 1.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="maxIterations"/> is below 1, or <paramref name="tolerance"/> is negative or not a number.
+    /// </exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static IReadOnlyDictionary<TVertex, double> EigenvectorCentrality<TVertex, TEdge>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
@@ -535,6 +541,7 @@ public static class GraphCentralityExtensions
         ArgumentNullException.ThrowIfNull(graph);
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentOutOfRangeException.ThrowIfLessThan(maxIterations, 1);
+        ThrowIfToleranceCannotBeMet(tolerance);
 
         var count = graph.VertexCount;
         var scores = new Dictionary<TVertex, double>(count, graph.VertexComparer);
@@ -597,13 +604,14 @@ public static class GraphCentralityExtensions
     /// <param name="alpha">The attenuation factor, finite and above 0; 0.1 is the classic choice.</param>
     /// <param name="beta">The base score every vertex starts from; finite.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
-    /// <param name="tolerance">The L1 convergence threshold.</param>
+    /// <param name="tolerance">The L1 convergence threshold, zero or above; with zero the iteration runs until nothing changes or the cap is reached.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between iterations.</param>
     /// <returns>Katz centrality per vertex, L2-normalized (empty for the empty graph).</returns>
     /// <exception cref="ArgumentOutOfRangeException">
     /// <paramref name="alpha"/> is not a positive finite number, <paramref name="beta"/> is not finite,
-    /// <paramref name="maxIterations"/> is below 1, or <paramref name="alpha"/> is so far above the
-    /// reciprocal of the spectral radius that the scores overflowed.
+    /// <paramref name="maxIterations"/> is below 1, <paramref name="tolerance"/> is negative or not a
+    /// number, or <paramref name="alpha"/> is so far above the reciprocal of the spectral radius that
+    /// the scores overflowed.
     /// </exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static IReadOnlyDictionary<TVertex, double> KatzCentrality<TVertex, TEdge>(
@@ -631,6 +639,7 @@ public static class GraphCentralityExtensions
         }
 
         ArgumentOutOfRangeException.ThrowIfLessThan(maxIterations, 1);
+        ThrowIfToleranceCannotBeMet(tolerance);
 
         var count = graph.VertexCount;
         var scores = new Dictionary<TVertex, double>(count, graph.VertexComparer);
@@ -672,6 +681,20 @@ public static class GraphCentralityExtensions
 
         NormalizeKatzScores(scores, alpha);
         return scores;
+    }
+
+    /// <summary>
+    /// Rejects a convergence threshold that the change between two iterations can
+    /// never fall below: a negative one, or NaN. With such a value the loop would
+    /// always run to its cap without saying so.
+    /// </summary>
+    private static void ThrowIfToleranceCannotBeMet(double tolerance)
+    {
+        // A negated comparison, so that NaN (which compares false to everything) is rejected too.
+        if (!(tolerance >= 0.0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(tolerance), tolerance, "tolerance must be zero or positive.");
+        }
     }
 
     /// <summary>

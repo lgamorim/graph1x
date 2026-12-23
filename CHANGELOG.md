@@ -142,6 +142,11 @@ All notable changes to Graph1x are documented in this file. The format follows
   Traversing a whole graph of more than 256 vertices allocates roughly 10–15%
   more than in 1.1.0, in exchange; `ShortestPathsFrom` is unchanged.
 
+- `PageRank`, `EigenvectorCentrality` and `KatzCentrality` accepted a negative
+  or `NaN` `tolerance`. No iteration can change by less than that, so the loop
+  always ran to `maxIterations` without saying so. They now throw
+  `ArgumentOutOfRangeException`; a tolerance of zero is still accepted.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
