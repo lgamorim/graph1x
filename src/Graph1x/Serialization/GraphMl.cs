@@ -327,7 +327,8 @@ public static class GraphMl
     private static HashSet<string> EdgeKeyIdsNamed(XElement graphElement, string name)
     {
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var key in graphElement.Parent?.Elements().Where(e => e.Name.LocalName == "key") ?? [])
+        // The graph element was found among the root's children, so it has a parent.
+        foreach (var key in graphElement.Parent!.Elements().Where(e => e.Name.LocalName == "key"))
         {
             // A key without a for attribute applies to every element kind.
             if (key.Attribute("attr.name")?.Value == name
