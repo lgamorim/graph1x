@@ -41,6 +41,13 @@ public static class GraphJsonExtensions
 
         var vertexId = options.VertexId ?? (vertex => vertex.ToString() ?? string.Empty);
 
+        // An edge endpoint only has to equal a stored vertex under the graph's
+        // comparer, so its own text can differ from the declared node's. Edges
+        // are written with the id of the stored vertex; an endpoint the graph
+        // does not list keeps its own.
+        var ids = new Dictionary<TVertex, string>(graph.VertexCount, graph.VertexComparer);
+        string EndpointId(TVertex endpoint) => ids.TryGetValue(endpoint, out var id) ? id : vertexId(endpoint);
+
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
         {
@@ -51,7 +58,9 @@ public static class GraphJsonExtensions
             foreach (var vertex in graph.Vertices)
             {
                 writer.WriteStartObject();
-                writer.WriteString("id", vertexId(vertex));
+                var id = vertexId(vertex);
+                ids[vertex] = id;
+                writer.WriteString("id", id);
                 foreach (var attribute in options.VertexAttributes)
                 {
                     attribute.GetValue(vertex).WriteTo(writer, attribute.Name);
@@ -66,8 +75,8 @@ public static class GraphJsonExtensions
             foreach (var edge in graph.Edges)
             {
                 writer.WriteStartObject();
-                writer.WriteString("source", vertexId(edge.Source));
-                writer.WriteString("target", vertexId(edge.Target));
+                writer.WriteString("source", EndpointId(edge.Source));
+                writer.WriteString("target", EndpointId(edge.Target));
                 if (options.EdgeWeight is not null)
                 {
                     writer.WriteNumber("weight", options.EdgeWeight(edge));

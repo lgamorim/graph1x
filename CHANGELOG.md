@@ -100,6 +100,13 @@ All notable changes to Graph1x are documented in this file. The format follows
   the key declared for its own element kind first, so files written by earlier
   versions read correctly.
 
+- `ToDot`, `ToGraphMl` and `ToJson` wrote an edge with the text of the edge's
+  own endpoints instead of the id of the vertex stored in the graph. With a
+  custom vertex comparer the two can differ (`"Lisbon"` stored, `"LISBON"` on
+  the edge), so the export named a node it never declared and a reader created
+  an extra one. Edges are now written with the declared node's id. Graphs using
+  the default comparer were not affected.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

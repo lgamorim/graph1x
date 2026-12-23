@@ -44,6 +44,13 @@ public static class GraphMlExtensions
 
         var vertexId = options.VertexId ?? (vertex => vertex.ToString() ?? string.Empty);
 
+        // An edge endpoint only has to equal a stored vertex under the graph's
+        // comparer, so its own text can differ from the declared node's. Edges
+        // are written with the id of the stored vertex; an endpoint the graph
+        // does not list keeps its own.
+        var ids = new Dictionary<TVertex, string>(graph.VertexCount, graph.VertexComparer);
+        string EndpointId(TVertex endpoint) => ids.TryGetValue(endpoint, out var id) ? id : vertexId(endpoint);
+
         // Key ids must be unique in the document, while attribute names only
         // have to be unique per element kind. Ids are handed out in the order
         // the keys are declared below.
@@ -63,7 +70,9 @@ public static class GraphMlExtensions
 
         foreach (var vertex in graph.Vertices)
         {
-            var nodeElement = new XElement(Namespace + "node", new XAttribute("id", vertexId(vertex)));
+            var id = vertexId(vertex);
+            ids[vertex] = id;
+            var nodeElement = new XElement(Namespace + "node", new XAttribute("id", id));
             AddDataElements(nodeElement, options.VertexAttributes, vertexKeyIds, vertex);
             graphElement.Add(nodeElement);
         }
@@ -72,8 +81,8 @@ public static class GraphMlExtensions
         {
             var edgeElement = new XElement(
                 Namespace + "edge",
-                new XAttribute("source", vertexId(edge.Source)),
-                new XAttribute("target", vertexId(edge.Target)));
+                new XAttribute("source", EndpointId(edge.Source)),
+                new XAttribute("target", EndpointId(edge.Target)));
 
             if (options.EdgeWeight is not null)
             {

@@ -42,20 +42,29 @@ public static class GraphDotExtensions
         var keyword = graph.IsDirected ? "digraph" : "graph";
         var edgeOperator = graph.IsDirected ? "->" : "--";
 
+        // An edge endpoint only has to equal a stored vertex under the graph's
+        // comparer, so its own text can differ from the declared node's. Edges
+        // are written with the id of the stored vertex; an endpoint the graph
+        // does not list keeps its own.
+        var ids = new Dictionary<TVertex, string>(graph.VertexCount, graph.VertexComparer);
+        string EndpointId(TVertex endpoint) => ids.TryGetValue(endpoint, out var id) ? id : vertexId(endpoint);
+
         var builder = new StringBuilder();
         builder.Append(keyword).Append(' ').Append(Quote(options.GraphName)).Append(" {\n");
 
         foreach (var vertex in graph.Vertices)
         {
-            builder.Append("    ").Append(Quote(vertexId(vertex))).Append(";\n");
+            var id = vertexId(vertex);
+            ids[vertex] = id;
+            builder.Append("    ").Append(Quote(id)).Append(";\n");
         }
 
         foreach (var edge in graph.Edges)
         {
             builder.Append("    ")
-                .Append(Quote(vertexId(edge.Source)))
+                .Append(Quote(EndpointId(edge.Source)))
                 .Append(' ').Append(edgeOperator).Append(' ')
-                .Append(Quote(vertexId(edge.Target)));
+                .Append(Quote(EndpointId(edge.Target)));
 
             if (options.EdgeLabel is not null)
             {
