@@ -137,7 +137,12 @@ public class BridgesAndArticulationPointsTests
         var graph = Undirected(("a", "b"), ("b", "c"), ("c", "a"), ("c", "d"), ("d", "e"), ("e", "c"));
         graph.AddEdge(new Edge<string>("e", "f"));
 
-        foreach (var bridge in graph.FindBridges())
+        var bridges = graph.FindBridges();
+
+        // Two triangles sharing "c", and one pendant edge: without this the
+        // loop below would pass on an empty result.
+        Assert.Equal([new Edge<string>("e", "f")], bridges);
+        foreach (var bridge in bridges)
         {
             var mutated = Undirected();
             foreach (var vertex in graph.Vertices)
