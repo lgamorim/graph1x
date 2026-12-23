@@ -22,6 +22,12 @@ All notable changes to Graph1x are documented in this file. The format follows
   throws `InvalidOperationException`. Infinite capacities behind a finite
   bottleneck keep working.
 
+- Weighted `BetweennessCentrality` threw `NegativeWeightException` for a graph
+  whose only zero weights were on self-loops, a regression in 1.0.1. A
+  zero-weight self-loop ties a vertex only with itself and lies on no shortest
+  path, so it is accepted again. Zero weights between distinct vertices, and
+  negative weights anywhere, are still rejected.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

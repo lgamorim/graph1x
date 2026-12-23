@@ -250,7 +250,7 @@ public static class GraphCentralityExtensions
     /// <param name="graph">The graph to measure.</param>
     /// <param name="weightSelector">Maps an edge to its weight; every weight must be above zero.</param>
     /// <returns>Raw betweenness per vertex (undirected pair contributions counted once).</returns>
-    /// <exception cref="NegativeWeightException">A zero or negative edge weight was encountered.</exception>
+    /// <exception cref="NegativeWeightException">A zero or negative edge weight was encountered; a zero-weight self-loop is allowed.</exception>
     public static IReadOnlyDictionary<TVertex, double> BetweennessCentrality<TVertex, TEdge, TWeight>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
         Func<TEdge, TWeight> weightSelector)
@@ -267,7 +267,7 @@ public static class GraphCentralityExtensions
     /// <param name="weightSelector">Maps an edge to its weight; every weight must be above zero.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively.</param>
     /// <returns>Raw betweenness per vertex.</returns>
-    /// <exception cref="NegativeWeightException">A zero or negative edge weight was encountered.</exception>
+    /// <exception cref="NegativeWeightException">A zero or negative edge weight was encountered; a zero-weight self-loop is allowed.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static IReadOnlyDictionary<TVertex, double> BetweennessCentrality<TVertex, TEdge, TWeight>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
@@ -382,7 +382,10 @@ public static class GraphCentralityExtensions
             foreach (var (neighbor, edge) in GraphTraversalCore.OutgoingArcs(graph, current))
             {
                 var weight = weightSelector(edge);
-                if (weight <= TWeight.Zero)
+                // A zero-weight self-loop is exempt: it ties a vertex only with
+                // itself and lies on no shortest path, so it cannot do the damage
+                // described below.
+                if (weight < TWeight.Zero || (weight == TWeight.Zero && !comparer.Equals(neighbor, current)))
                 {
                     // Counting shortest paths needs every vertex settled after
                     // all of its shortest-path predecessors. A zero-weight edge
