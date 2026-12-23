@@ -45,6 +45,18 @@ All notable changes to Graph1x are documented in this file. The format follows
   `Edge(b, a)` from `b`), a regression in 1.1.0. The built-in graph types were
   not affected.
 
+- Edge sequences of `DirectedAdjacencyMatrixGraph` and
+  `UndirectedAdjacencyMatrixGraph` (`Edges`, `OutEdges`, `InEdges`,
+  `AdjacentEdges`) went wrong when the graph was changed after the sequence was
+  obtained: after `RemoveVertex` they could return another vertex's edges or
+  nothing, and after `Clear` they could throw `IndexOutOfRangeException`. A
+  sequence now finds its vertex when it is enumerated, so one obtained earlier
+  reflects the graph as it is, and throws `InvalidOperationException` if its
+  vertex has been removed. Changing the graph *during* an enumeration now throws
+  `InvalidOperationException`, as it does for the other graph types and for
+  `Vertices`; removing edges inside a `foreach` over a matrix graph's edges
+  used to appear to work and has to enumerate a copy (`.ToList()`) instead.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
