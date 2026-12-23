@@ -29,6 +29,14 @@ public class TraversalBenchmarks
     [Benchmark]
     public int DfsPath() => _path.DepthFirstSearch(0).Count();
 
+    // Traversals that stop early: the cost should follow what is visited,
+    // not the size of the graph.
+    [Benchmark]
+    public int BfsPathFirstFive() => _path.BreadthFirstSearch(0).Take(5).Count();
+
+    [Benchmark]
+    public int DfsPathFirstFive() => _path.DepthFirstSearch(0).Take(5).Count();
+
     [Benchmark]
     public int ConnectedComponentsRandom() => _random.ConnectedComponents().Count;
 }

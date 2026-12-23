@@ -6,6 +6,21 @@ namespace Graph1x.Internal;
 internal static class GraphTraversalCore
 {
     /// <summary>
+    /// The most that a search which may stop early reserves up front.
+    /// Reserving room for every vertex saves regrowth when the whole graph is
+    /// visited, but makes a search that visits five vertices of a million pay
+    /// for the million. Graphs up to this size are still reserved for in
+    /// full; on larger ones the collections grow with the search.
+    /// </summary>
+    private const int EarlyExitCapacityLimit = 256;
+
+    /// <summary>The initial capacity for the bookkeeping of a search that may stop early.</summary>
+    internal static int EarlyExitCapacity<TVertex, TEdge>(IReadOnlyGraph<TVertex, TEdge> graph)
+        where TVertex : notnull
+        where TEdge : IEdge<TVertex>
+        => Math.Min(graph.VertexCount, EarlyExitCapacityLimit);
+
+    /// <summary>
     /// Enumerates the vertices reachable from <paramref name="vertex"/> in one
     /// step: out-edge targets on directed graphs, opposite endpoints on
     /// undirected ones. Parallel edges yield their successor once per instance.

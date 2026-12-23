@@ -133,6 +133,15 @@ All notable changes to Graph1x are documented in this file. The format follows
   say so. Behaviour is unchanged; scanning every edge first would cost O(E) per
   query. Use Bellman-Ford when weights can be negative.
 
+- `BreadthFirstSearch`, `DepthFirstSearch`, `DepthFirstSearchPostOrder` and
+  point-to-point `ShortestPath` reserved memory for every vertex of the graph
+  on each call, so a search that stopped early, or started in a small
+  component, cost as much as the graph is large: about 2 MB to take the first
+  five vertices of a 100,000-vertex graph. They now reserve for at most 256
+  vertices and grow with what they visit (about 6 KB for the same call).
+  Traversing a whole graph of more than 256 vertices allocates roughly 10–15%
+  more than in 1.1.0, in exchange; `ShortestPathsFrom` is unchanged.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
