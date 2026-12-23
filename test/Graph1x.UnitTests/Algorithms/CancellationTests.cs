@@ -213,11 +213,12 @@ public class CancellationTests
     }
 
     [Fact]
-    public void MidComputation_MinCostFlowObservesCancellationBetweenAugmentations()
+    public void MidComputation_MinCostFlowObservesCancellationFromCapacitySelector()
     {
-        // The capacity selector runs while the residual network is built,
-        // before the first augmentation, so cancelling from it exercises the
-        // per-augmentation check rather than the entry check.
+        // The capacity selector runs while the residual network is built, so
+        // cancelling from it is caught by the check that follows the set-up,
+        // before the first augmentation. The check inside the augmentation
+        // loop is covered by LoopCancellationTests.
         var graph = Network();
         using var source = new CancellationTokenSource();
         var calls = 0;
