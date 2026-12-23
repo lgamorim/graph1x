@@ -226,4 +226,19 @@ public class GraphMlAttributeTests
         Assert.Throws<FormatException>(() => GraphMl.ParseDocument("not xml"));
         Assert.Throws<FormatException>(() => GraphMl.ParseDocument("<graphml></graphml>"));
     }
+
+    [Fact]
+    public void ToGraphMl_BoolAttributeThatIsFalse_IsWrittenAsFalseAndReadBack()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a");
+
+        var xml = graph.ToGraphMl(new GraphMlExportOptions<string, Edge<string>>
+        {
+            VertexAttributes = [GraphAttribute<string>.Bool("active", _ => false)],
+        });
+
+        Assert.Contains(">false<", xml);
+        Assert.Equal(false, GraphMl.ParseDocument(xml).VertexData["a"]["active"]);
+    }
 }

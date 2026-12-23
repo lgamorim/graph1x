@@ -163,4 +163,31 @@ public class TraversalTests
         Assert.Equal(100_001, graph.DepthFirstSearch(0).Count());
         Assert.Equal(100_001, graph.DepthFirstSearchPostOrder(0).Count());
     }
+
+    public static TheoryData<string, Func<DirectedGraph<string, Edge<string>>, IEnumerable<string>>> Traversals => new()
+    {
+        { "breadth-first", graph => graph.BreadthFirstSearch("a") },
+        { "depth-first", graph => graph.DepthFirstSearch("a") },
+        { "post-order", graph => graph.DepthFirstSearchPostOrder("a") },
+    };
+
+    [Theory]
+    [MemberData(nameof(Traversals))]
+    public void Traversal_MoveNextAfterTheLastVertex_KeepsReturningFalse(
+        string name, Func<DirectedGraph<string, Edge<string>>, IEnumerable<string>> traverse)
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddEdge(new Edge<string>("a", "b"));
+
+        using var enumerator = traverse(graph).GetEnumerator();
+        var visited = 0;
+        while (enumerator.MoveNext())
+        {
+            visited++;
+        }
+
+        Assert.True(visited == 2, $"The {name} traversal visited {visited} vertices.");
+        Assert.False(enumerator.MoveNext());
+        Assert.False(enumerator.MoveNext());
+    }
 }

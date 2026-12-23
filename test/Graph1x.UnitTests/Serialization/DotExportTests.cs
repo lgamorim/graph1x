@@ -226,4 +226,24 @@ public class DotExportTests
 
         Assert.Equal("graph \"\" {\n}\n", dot);
     }
+
+    [Fact]
+    public void ToDot_TextEndingInACarriageReturn_EndsWithALineBreak()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a\r");
+
+        Assert.Contains("    \"a\\n\";\n", graph.ToDot());
+    }
+
+    [Fact]
+    public void ToDot_EdgeEndpointTheGraphDoesNotList_IsWrittenWithItsOwnText()
+    {
+        var graph = new LooseGraph(["a"], [new Edge<string>("a", "ghost")]);
+
+        var dot = graph.ToDot();
+
+        Assert.Contains("    \"a\" -> \"ghost\";\n", dot);
+        Assert.DoesNotContain("    \"ghost\";\n", dot);
+    }
 }

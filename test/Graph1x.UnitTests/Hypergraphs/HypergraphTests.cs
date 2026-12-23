@@ -218,4 +218,18 @@ public class HypergraphTests
         Assert.Equal(0, hypergraph.VertexCount);
         Assert.Equal(0, hypergraph.HyperedgeCount);
     }
+
+    [Fact]
+    public void HyperedgeVertices_EnumeratedThroughTheNonGenericInterface_YieldsTheSameVertices()
+    {
+        var meeting = new Hypergraph<string>().AddHyperedge("ana", "bruno", "carla");
+
+        var vertices = new List<object?>();
+        foreach (var vertex in (System.Collections.IEnumerable)meeting.Vertices)
+        {
+            vertices.Add(vertex);
+        }
+
+        Assert.Equal(["ana", "bruno", "carla"], vertices.Cast<string>().Order());
+    }
 }

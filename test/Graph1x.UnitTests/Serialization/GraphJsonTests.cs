@@ -300,4 +300,15 @@ public class GraphJsonTests
         Assert.Equal(["n1", "n2", "n3"], restored.Vertices);
         Assert.Equal([new Edge<string>("n1", "n2")], restored.Edges);
     }
+
+    [Fact]
+    public void ToJson_EdgeEndpointTheGraphDoesNotList_IsWrittenWithItsOwnText()
+    {
+        var graph = new LooseGraph(["a"], [new Edge<string>("a", "ghost")]);
+
+        var json = graph.ToJson();
+
+        Assert.Contains("\"target\": \"ghost\"", json);
+        Assert.DoesNotContain("\"id\": \"ghost\"", json);
+    }
 }

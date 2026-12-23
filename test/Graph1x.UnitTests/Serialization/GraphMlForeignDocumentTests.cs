@@ -145,4 +145,33 @@ public class GraphMlForeignDocumentTests
 
         Assert.Throws<FormatException>(() => GraphMl.ParseDocument(xml));
     }
+
+    [Fact]
+    public void ParseDirectedWeighted_KeysThatCannotNameTheWeight_AreSkipped()
+    {
+        // Three keys that must not be taken for the weight: one for nodes, one
+        // without a name, and one without an id. The fourth is the real one.
+        const string xml = """
+            <graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+              <key id="d0" for="node" attr.name="weight" attr.type="double"/>
+              <key id="d1" for="edge" attr.type="double"/>
+              <key for="edge" attr.name="weight" attr.type="double"/>
+              <key id="d3" attr.name="weight" attr.type="double"/>
+              <graph edgedefault="directed">
+                <node id="a"/>
+                <node id="b"/>
+                <edge source="a" target="b">
+                  <data>9</data>
+                  <data key="d0">7</data>
+                  <data key="d1">8</data>
+                  <data key="d3">2.5</data>
+                </edge>
+              </graph>
+            </graphml>
+            """;
+
+        var graph = GraphMl.ParseDirectedWeighted(xml);
+
+        Assert.Equal(2.5, Assert.Single(graph.Edges).Weight);
+    }
 }

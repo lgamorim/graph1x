@@ -378,4 +378,18 @@ public class GraphOperationsTests
                 (s, t) => new Edge<string>(s, t)));
         Assert.Throws<ArgumentNullException>(() => graph.Complement(null!));
     }
+
+    [Fact]
+    public void Subgraph_VertexTheGraphAcceptsButDoesNotList_IsKeptAsGiven()
+    {
+        // A custom graph may answer ContainsVertex for a vertex its Vertices
+        // sequence leaves out. There is no stored instance to prefer, so the
+        // selection's own is used.
+        var graph = new LooseGraph(["a"], [new Edge<string>("a", "ghost")]);
+
+        var subgraph = graph.Subgraph(["a", "ghost"]);
+
+        Assert.Equal(["a", "ghost"], subgraph.Vertices);
+        Assert.True(subgraph.ContainsEdge("a", "ghost"));
+    }
 }

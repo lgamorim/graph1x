@@ -235,4 +235,15 @@ public class GraphMlTests
         Assert.Throws<ArgumentNullException>(() => graph.ToGraphMl(null!));
         Assert.Throws<ArgumentNullException>(() => GraphMl.Parse(null!));
     }
+
+    [Fact]
+    public void ToGraphMl_EdgeEndpointTheGraphDoesNotList_IsWrittenWithItsOwnText()
+    {
+        var graph = new LooseGraph(["a"], [new Edge<string>("a", "ghost")]);
+
+        var xml = graph.ToGraphMl();
+
+        Assert.Contains("target=\"ghost\"", xml);
+        Assert.DoesNotContain("<node id=\"ghost\"", xml);
+    }
 }
