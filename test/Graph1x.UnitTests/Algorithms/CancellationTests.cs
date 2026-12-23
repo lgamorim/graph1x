@@ -36,7 +36,7 @@ public class CancellationTests
         "Johnson", "JohnsonParallel", "TransitiveClosure", "TransitiveReduction",
         "Condense", "Diameter", "AveragePathLength");
 
-    private static void Run(string operation, IDirectedGraph<int, WeightedEdge<int, int>> graph, CancellationToken token)
+    private static object? Run(string operation, IDirectedGraph<int, WeightedEdge<int, int>> graph, CancellationToken token)
     {
         // A strongly connected ring keeps metrics happy where required.
         var ring = new DirectedGraph<int, WeightedEdge<int, int>>();
@@ -53,79 +53,58 @@ public class CancellationTests
         switch (operation)
         {
             case "FloydWarshall":
-                new FloydWarshallAllShortestPaths<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new FloydWarshallAllShortestPaths<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .Compute(graph, token);
-                break;
             case "DijkstraPathsFrom":
-                new DijkstraShortestPath<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new DijkstraShortestPath<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .FindPathsFrom(graph, 0, token);
-                break;
             case "BellmanFordPathsFrom":
-                new BellmanFordShortestPath<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new BellmanFordShortestPath<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .FindPathsFrom(graph, 0, token);
-                break;
             case "ShortestPathsFromFacade":
-                graph.ShortestPathsFrom(0, e => e.Weight, token);
-                break;
+                return graph.ShortestPathsFrom(0, e => e.Weight, token);
             case "Betweenness":
-                graph.BetweennessCentrality(token);
-                break;
+                return graph.BetweennessCentrality(token);
             case "BetweennessWeighted":
-                graph.BetweennessCentrality(e => e.Weight, token);
-                break;
+                return graph.BetweennessCentrality(e => e.Weight, token);
             case "Closeness":
-                graph.ClosenessCentrality(token);
-                break;
+                return graph.ClosenessCentrality(token);
             case "ClosenessWeighted":
-                graph.ClosenessCentrality(e => e.Weight, token);
-                break;
+                return graph.ClosenessCentrality(e => e.Weight, token);
             case "PageRank":
-                graph.PageRank(0.85, 100, 1e-9, token);
-                break;
+                return graph.PageRank(0.85, 100, 1e-9, token);
             case "EdmondsKarp":
-                new EdmondsKarpMaximumFlow<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new EdmondsKarpMaximumFlow<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .FindMaximumFlow(graph, 0, 19, token);
-                break;
             case "Dinic":
-                new DinicMaximumFlow<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new DinicMaximumFlow<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .FindMaximumFlow(graph, 0, 19, token);
-                break;
             case "MaximumFlowFacade":
-                graph.MaximumFlow(0, 19, e => e.Weight, token);
-                break;
+                return graph.MaximumFlow(0, 19, e => e.Weight, token);
             case "MinCostFlow":
-                new MinCostMaximumFlow<int, WeightedEdge<int, int>, int>(e => e.Weight, e => e.Weight)
+                return new MinCostMaximumFlow<int, WeightedEdge<int, int>, int>(e => e.Weight, e => e.Weight)
                     .FindMinimumCostMaximumFlow(graph, 0, 19, token);
-                break;
             case "MinCostFlowFacade":
-                graph.MinimumCostMaximumFlow(0, 19, e => e.Weight, e => e.Weight, token);
-                break;
+                return graph.MinimumCostMaximumFlow(0, 19, e => e.Weight, e => e.Weight, token);
             case "Johnson":
-                new JohnsonAllShortestPaths<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new JohnsonAllShortestPaths<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .Compute(graph, token);
-                break;
             case "JohnsonParallel":
-                new JohnsonAllShortestPaths<int, WeightedEdge<int, int>, int>(e => e.Weight)
+                return new JohnsonAllShortestPaths<int, WeightedEdge<int, int>, int>(e => e.Weight)
                     .Compute(graph, new ParallelOptions { CancellationToken = token });
-                break;
             case "TransitiveClosure":
-                graph.TransitiveClosure((s, t) => new WeightedEdge<int, int>(s, t, 0), token);
-                break;
+                return graph.TransitiveClosure((s, t) => new WeightedEdge<int, int>(s, t, 0), token);
             case "TransitiveReduction":
-                dag.TransitiveReduction(token);
-                break;
+                return dag.TransitiveReduction(token);
             case "Condense":
-                graph.Condense(token);
-                break;
+                return graph.Condense(token);
             case "Diameter":
-                ring.Diameter(e => e.Weight, token);
-                break;
+                return ring.Diameter(e => e.Weight, token);
             case "AveragePathLength":
-                ring.AveragePathLength(e => e.Weight, token);
-                break;
+                return ring.AveragePathLength(e => e.Weight, token);
             default:
                 Assert.Fail($"Unknown operation '{operation}'.");
-                break;
+                return null;
         }
     }
 
@@ -142,11 +121,13 @@ public class CancellationTests
 
     [Theory]
     [MemberData(nameof(CancellableOperations))]
-    public void NoneToken_ProducesSameBehaviorAsTokenlessCall(string operation)
+    public void NoneToken_RunsToCompletionAndReturnsAResult(string operation)
     {
         var graph = Network();
 
-        Run(operation, graph, CancellationToken.None); // must complete without throwing
+        var result = Run(operation, graph, CancellationToken.None);
+
+        Assert.NotNull(result);
     }
 
     [Fact]
@@ -270,6 +251,36 @@ public class CancellationTests
         Assert.Equal(
             graph.MaximumFlow(0, 19, e => e.Weight).FlowValue,
             graph.MaximumFlow(0, 19, e => e.Weight, CancellationToken.None).FlowValue);
+    }
+
+    [Fact]
+    public void TokenOverloads_ReturnTheKnownAnswers()
+    {
+        // The tokenless methods call the token overloads, so comparing the two
+        // (above) cannot tell a wrong answer from a right one. These are small
+        // enough to know by hand.
+        var ring = new DirectedGraph<string, WeightedEdge<string, int>>();
+        ring.AddEdge(new WeightedEdge<string, int>("a", "b", 1));
+        ring.AddEdge(new WeightedEdge<string, int>("b", "c", 1));
+        ring.AddEdge(new WeightedEdge<string, int>("c", "a", 1));
+        var chain = new DirectedGraph<string, WeightedEdge<string, int>>();
+        chain.AddEdge(new WeightedEdge<string, int>("s", "m", 5));
+        chain.AddEdge(new WeightedEdge<string, int>("m", "t", 3));
+        chain.AddEdge(new WeightedEdge<string, int>("s", "t", 2));
+
+        var ranks = ring.PageRank(0.85, 100, 1e-9, CancellationToken.None);
+        var weighted = chain.BetweennessCentrality(e => e.Weight, CancellationToken.None);
+        var hops = chain.BetweennessCentrality(CancellationToken.None);
+        chain.RemoveEdge(new WeightedEdge<string, int>("s", "t", 2));
+        var withoutShortcut = chain.BetweennessCentrality(e => e.Weight, CancellationToken.None);
+        chain.AddEdge(new WeightedEdge<string, int>("s", "t", 2));
+        var flow = chain.MaximumFlow("s", "t", e => e.Weight, CancellationToken.None);
+
+        Assert.All(ranks.Values, rank => Assert.Equal(1.0 / 3.0, rank, 9));
+        Assert.Equal(0.0, weighted["m"], 9);        // s→t direct (2) beats s→m→t (8)
+        Assert.Equal(0.0, hops["m"], 9);            // one hop beats two
+        Assert.Equal(1.0, withoutShortcut["m"], 9); // the only s→t path runs through m
+        Assert.Equal(5, flow.FlowValue);            // 3 through m, 2 direct
     }
 
     [Fact]
