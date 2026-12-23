@@ -20,7 +20,10 @@ public class TraversalBenchmarks
     public void Setup()
     {
         _path = GraphGenerator.Path(Size);
-        _random = GraphGenerator.ErdosRenyi(Math.Min(Size, 2_000), 8.0 / Math.Min(Size, 2_000), seed: 42);
+        // Preferential attachment, not Erdős–Rényi: that generator tries every
+        // vertex pair, which is too slow to set up at the largest size. Four
+        // edges per vertex keeps the average degree near 8 at every size.
+        _random = GraphGenerator.BarabasiAlbert(Size, 4, seed: 42);
     }
 
     [Benchmark]
