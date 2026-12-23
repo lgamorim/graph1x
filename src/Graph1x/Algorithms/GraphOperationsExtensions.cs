@@ -39,10 +39,25 @@ public static class GraphOperationsExtensions
             }
         }
 
+        // The selection only has to equal the graph's vertices under its
+        // comparer; the instances may differ (another spelling under a
+        // case-insensitive comparer, a lookup stub for a keyed object). The
+        // subgraph must hold the graph's own, as its edges do, so find those.
+        var own = new HashSet<TVertex>(kept.Count, graph.VertexComparer);
+        foreach (var vertex in graph.Vertices)
+        {
+            if (kept.Contains(vertex))
+            {
+                own.Add(vertex);
+            }
+        }
+
         var subgraph = GraphCloneCore.CreateEmptyLike(graph);
         foreach (var vertex in kept)
         {
-            subgraph.AddVertex(vertex);
+            // Still in the order of the selection, as before. A custom graph
+            // could report a vertex it does not enumerate; keep it as given.
+            subgraph.AddVertex(own.TryGetValue(vertex, out var stored) ? stored : vertex);
         }
 
         foreach (var edge in graph.Edges)

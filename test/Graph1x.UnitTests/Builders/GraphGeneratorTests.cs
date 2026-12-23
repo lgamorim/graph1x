@@ -293,4 +293,27 @@ public class GraphGeneratorTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => GraphGenerator.WattsStrogatz(10, nearestNeighbors: 4, rewiringProbability: 1.1, seed: 1));
     }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(1.1)]
+    public void WattsStrogatz_RewiringProbabilityOutsideZeroToOne_ThrowsNamingThatParameter(double probability)
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(
+            () => GraphGenerator.WattsStrogatz(vertexCount: 10, nearestNeighbors: 4, rewiringProbability: probability, seed: 1));
+
+        Assert.Equal("rewiringProbability", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(1.1)]
+    public void ErdosRenyi_EdgeProbabilityOutsideZeroToOne_ThrowsNamingThatParameter(double probability)
+    {
+        var undirected = Assert.Throws<ArgumentOutOfRangeException>(() => GraphGenerator.ErdosRenyi(5, probability, seed: 1));
+        var directed = Assert.Throws<ArgumentOutOfRangeException>(() => GraphGenerator.ErdosRenyiDirected(5, probability, seed: 1));
+
+        Assert.Equal("edgeProbability", undirected.ParamName);
+        Assert.Equal("edgeProbability", directed.ParamName);
+    }
 }

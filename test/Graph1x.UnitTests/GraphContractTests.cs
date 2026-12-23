@@ -198,4 +198,15 @@ public abstract class GraphContractTests
     {
         Assert.Same(EqualityComparer<string>.Default, CreateGraph().VertexComparer);
     }
+
+    [Fact]
+    public void AddEdge_DefaultEdgeWithoutEndpoints_ThrowsArgumentNullException()
+    {
+        var graph = CreateGraph();
+
+        // The default of an edge struct is not null, but both its endpoints are.
+        Assert.Throws<ArgumentNullException>(() => graph.AddEdge(default));
+        Assert.Equal(0, graph.VertexCount);
+        Assert.Equal(0, graph.EdgeCount);
+    }
 }

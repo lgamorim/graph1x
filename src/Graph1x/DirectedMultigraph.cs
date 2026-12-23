@@ -190,14 +190,14 @@ public class DirectedMultigraph<TVertex, TEdge> : IDirectedGraph<TVertex, TEdge>
     public IEnumerable<TEdge> OutEdges(TVertex vertex)
     {
         Guard.VertexExists(_outEdges, vertex);
-        return _outEdges[vertex];
+        return _outEdges[vertex].AsReadOnly(); // a view: the list itself could be cast back and changed
     }
 
     /// <inheritdoc/>
     public IEnumerable<TEdge> InEdges(TVertex vertex)
     {
         Guard.VertexExists(_inEdges, vertex);
-        return _inEdges[vertex];
+        return _inEdges[vertex].AsReadOnly(); // a view: the list itself could be cast back and changed
     }
 
     /// <inheritdoc/>

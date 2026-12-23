@@ -164,4 +164,86 @@ public class DotExportTests
 
         Assert.Contains("\"a\" -- \"b\";", graph.ToDot());
     }
+
+    [Fact]
+    public void ToDot_LoneCarriageReturn_IsKeptAsALineBreak()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a\rb");
+        graph.AddVertex("ab");
+
+        var dot = graph.ToDot();
+
+        Assert.Contains("    \"a\\nb\";\n", dot);
+        Assert.Contains("    \"ab\";\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_CarriageReturnLineFeed_IsOneLineBreak()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a\r\nb");
+        graph.AddVertex("c\r\rd");
+
+        var dot = graph.ToDot();
+
+        Assert.Contains("    \"a\\nb\";\n", dot);
+        Assert.Contains("    \"c\\n\\nd\";\n", dot);
+        Assert.DoesNotContain('\r', dot);
+    }
+
+    [Fact]
+    public void ToDot_VertexLabelSelectorReturningNull_WritesAnEmptyId()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a");
+        var options = new DotExportOptions<string, Edge<string>> { VertexLabel = _ => null! };
+
+        var dot = graph.ToDot(options);
+
+        Assert.Equal("digraph \"G\" {\n    \"\";\n}\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_EdgeLabelSelectorReturningNull_WritesAnEmptyLabel()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddEdge(new Edge<string>("a", "b"));
+        var options = new DotExportOptions<string, Edge<string>> { EdgeLabel = _ => null! };
+
+        var dot = graph.ToDot(options);
+
+        Assert.Contains("    \"a\" -> \"b\" [label=\"\"];\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_NullGraphName_WritesAnEmptyName()
+    {
+        var graph = new UndirectedGraph<string, Edge<string>>();
+        var options = new DotExportOptions<string, Edge<string>> { GraphName = null! };
+
+        var dot = graph.ToDot(options);
+
+        Assert.Equal("graph \"\" {\n}\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_TextEndingInACarriageReturn_EndsWithALineBreak()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a\r");
+
+        Assert.Contains("    \"a\\n\";\n", graph.ToDot());
+    }
+
+    [Fact]
+    public void ToDot_EdgeEndpointTheGraphDoesNotList_IsWrittenWithItsOwnText()
+    {
+        var graph = new LooseGraph(["a"], [new Edge<string>("a", "ghost")]);
+
+        var dot = graph.ToDot();
+
+        Assert.Contains("    \"a\" -> \"ghost\";\n", dot);
+        Assert.DoesNotContain("    \"ghost\";\n", dot);
+    }
 }

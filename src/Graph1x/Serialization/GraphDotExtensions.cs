@@ -42,20 +42,29 @@ public static class GraphDotExtensions
         var keyword = graph.IsDirected ? "digraph" : "graph";
         var edgeOperator = graph.IsDirected ? "->" : "--";
 
+        // An edge endpoint only has to equal a stored vertex under the graph's
+        // comparer, so its own text can differ from the declared node's. Edges
+        // are written with the id of the stored vertex; an endpoint the graph
+        // does not list keeps its own.
+        var ids = new Dictionary<TVertex, string>(graph.VertexCount, graph.VertexComparer);
+        string EndpointId(TVertex endpoint) => ids.TryGetValue(endpoint, out var id) ? id : vertexId(endpoint);
+
         var builder = new StringBuilder();
         builder.Append(keyword).Append(' ').Append(Quote(options.GraphName)).Append(" {\n");
 
         foreach (var vertex in graph.Vertices)
         {
-            builder.Append("    ").Append(Quote(vertexId(vertex))).Append(";\n");
+            var id = vertexId(vertex);
+            ids[vertex] = id;
+            builder.Append("    ").Append(Quote(id)).Append(";\n");
         }
 
         foreach (var edge in graph.Edges)
         {
             builder.Append("    ")
-                .Append(Quote(vertexId(edge.Source)))
+                .Append(Quote(EndpointId(edge.Source)))
                 .Append(' ').Append(edgeOperator).Append(' ')
-                .Append(Quote(vertexId(edge.Target)));
+                .Append(Quote(EndpointId(edge.Target)));
 
             if (options.EdgeLabel is not null)
             {
@@ -69,12 +78,16 @@ public static class GraphDotExtensions
         return builder.ToString();
     }
 
-    private static string Quote(string value)
+    private static string Quote(string? value)
     {
+        // A selector written without nullable annotations, or the graph name,
+        // can be null despite its type; that is written as an empty string.
+        value ??= string.Empty;
         var builder = new StringBuilder(value.Length + 2);
         builder.Append('"');
-        foreach (var character in value)
+        for (var i = 0; i < value.Length; i++)
         {
+            var character = value[i];
             switch (character)
             {
                 case '"':
@@ -87,7 +100,15 @@ public static class GraphDotExtensions
                     builder.Append("\\n");
                     break;
                 case '\r':
-                    break; // normalize CRLF to the escaped \n emitted above
+                    // CRLF is one line break, written by the \n that follows. A
+                    // carriage return on its own is a line break too: dropping it
+                    // would merge "a\rb" with "ab".
+                    if (i + 1 == value.Length || value[i + 1] != '\n')
+                    {
+                        builder.Append("\\n");
+                    }
+
+                    break;
                 default:
                     builder.Append(character);
                     break;

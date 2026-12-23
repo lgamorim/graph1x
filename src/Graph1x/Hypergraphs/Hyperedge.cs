@@ -1,3 +1,5 @@
+using Graph1x.Internal;
+
 namespace Graph1x.Hypergraphs;
 
 /// <summary>
@@ -12,14 +14,16 @@ public sealed class Hyperedge<TVertex>
     where TVertex : notnull
 {
     private readonly HashSet<TVertex> _vertices;
+    private readonly ReadOnlySetView<TVertex> _view;
 
     internal Hyperedge(HashSet<TVertex> vertices)
     {
         _vertices = vertices;
+        _view = new ReadOnlySetView<TVertex>(vertices);
     }
 
     /// <summary>Gets the vertices joined by this hyperedge.</summary>
-    public IReadOnlySet<TVertex> Vertices => _vertices;
+    public IReadOnlySet<TVertex> Vertices => _view;
 
     /// <summary>Gets the number of distinct vertices in the hyperedge.</summary>
     public int Size => _vertices.Count;

@@ -37,8 +37,16 @@ public sealed class DirectedAdjacencyMatrixGraph<TVertex, TEdge>
     public int InDegree(TVertex vertex) => CountColumn(IndexOf(vertex));
 
     /// <inheritdoc/>
-    public IEnumerable<TEdge> OutEdges(TVertex vertex) => EdgesInRow(IndexOf(vertex));
+    public IEnumerable<TEdge> OutEdges(TVertex vertex)
+    {
+        IndexOf(vertex); // validate now; the sequence looks the vertex up again when enumerated
+        return EdgesInRow(vertex);
+    }
 
     /// <inheritdoc/>
-    public IEnumerable<TEdge> InEdges(TVertex vertex) => EdgesInColumn(IndexOf(vertex));
+    public IEnumerable<TEdge> InEdges(TVertex vertex)
+    {
+        IndexOf(vertex); // validate now; the sequence looks the vertex up again when enumerated
+        return EdgesInColumn(vertex);
+    }
 }

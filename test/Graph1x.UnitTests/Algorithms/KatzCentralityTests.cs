@@ -97,4 +97,18 @@ public class KatzCentralityTests
         Assert.Throws<OperationCanceledException>(
             () => graph.KatzCentrality(cancellationToken: source.Token));
     }
+
+    [Fact]
+    public void KatzCentrality_ZeroBaseScore_ReturnsZeroForEveryVertex()
+    {
+        // With beta at zero every score stays zero, and a zero vector has no
+        // direction to normalize: it comes back as it is, not as NaN.
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddEdge(new Edge<string>("a", "b"));
+        graph.AddEdge(new Edge<string>("b", "a"));
+
+        var scores = graph.KatzCentrality(beta: 0.0, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.All(scores.Values, score => Assert.Equal(0.0, score));
+    }
 }

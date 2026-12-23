@@ -9,7 +9,11 @@ namespace Graph1x.Algorithms;
 /// heuristic estimating the remaining distance to the target. The heuristic
 /// must be consistent (never overestimate, and satisfy the triangle
 /// inequality) for the result to be optimal; a zero heuristic degrades to
-/// plain Dijkstra. Requires non-negative edge weights.
+/// plain Dijkstra. Requires non-negative edge weights: a negative weight is
+/// rejected with <see cref="NegativeWeightException"/> when the search
+/// examines its edge, but the search stops once the target is settled and the
+/// graph is not scanned beforehand, so a negative edge it never reaches goes
+/// unnoticed and the path returned is then not guaranteed to be the shortest.
 /// </summary>
 /// <typeparam name="TVertex">The vertex type.</typeparam>
 /// <typeparam name="TEdge">The edge type.</typeparam>

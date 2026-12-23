@@ -3,6 +3,8 @@ name: Release
 # Pushing a v* tag publishes to NuGet.org and creates a GitHub Release.
 # Manual dispatch runs the same pipeline as a dry-run: build, test, and
 # pack only — nothing is published.
+# The publishing steps are gated on the push event as well as the ref type:
+# a manual run started from a tag also has ref_type 'tag'.
 on:
   push:
     tags: ["v*"]
@@ -36,16 +38,34 @@ jobs:
       - name: Pack
         run: dotnet pack src/Graph1x/Graph1x.csproj -c Release --no-build -o packages
 
+      # A tag that does not match <Version> would publish the wrong version, or
+      # nothing at all once --skip-duplicate swallows the push, under a release
+      # titled after the tag.
+      - name: Check the tag matches the packed version
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ ! -f "packages/Graph1x.$version.nupkg" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the packed version: $(ls packages | tr "\n" " ")"
+            exit 1
+          fi
+
       - name: Extract release notes from CHANGELOG
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         run: |
           version="${GITHUB_REF_NAME#v}"
           awk -v ver="$version" 'index($0, "## [" ver "]") == 1 {flag=1; next} /^## \[/ {flag=0} flag' CHANGELOG.md > release-notes.md
           echo "Notes for $version:"
           cat release-notes.md
+          # No section for this version leaves the file empty; publishing then
+          # would create a release with a blank body.
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no notes under a '## [$version]' heading."
+            exit 1
+          fi
 
       - name: Push to NuGet.org
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         run: >
           dotnet nuget push "packages/*.nupkg"
           --api-key "${{ secrets.NUGET_API_KEY }}"
@@ -53,7 +73,7 @@ jobs:
           --skip-duplicate
 
       - name: Create GitHub Release
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         # SemVer prerelease tags (a - after the version, e.g. v1.0.0-rc.1)

@@ -9,7 +9,9 @@ namespace Graph1x.Algorithms;
 /// augmenting paths, giving O(V·E²) independently of capacity values. With
 /// floating-point capacities, tiny rounding residues are possible — integer
 /// or decimal capacities are exact. For large or dense networks consider
-/// <see cref="DinicMaximumFlow{TVertex, TEdge, TWeight}"/>.
+/// <see cref="DinicMaximumFlow{TVertex, TEdge, TWeight}"/>. Parallel edges
+/// are separate arcs, each with its own flow; self-loops carry no flow and
+/// are left out of the result.
 /// </summary>
 /// <typeparam name="TVertex">The vertex type.</typeparam>
 /// <typeparam name="TEdge">The edge type.</typeparam>

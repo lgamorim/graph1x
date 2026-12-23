@@ -222,4 +222,93 @@ public class GraphJsonTests
         Assert.Throws<ArgumentNullException>(() => graph.ToJson(null!));
         Assert.Throws<ArgumentNullException>(() => GraphJson.Parse(null!));
     }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("\"graph\"")]
+    [InlineData("42")]
+    [InlineData("null")]
+    public void Parse_RootThatIsNotAnObject_ThrowsFormatException(string json)
+    {
+        Assert.Throws<FormatException>(() => GraphJson.Parse(json));
+        Assert.Throws<FormatException>(() => GraphJson.ParseDirected(json));
+        Assert.Throws<FormatException>(() => GraphJson.ParseDocument(json));
+    }
+
+    [Theory]
+    [InlineData("""{ "directed": "true" }""")]
+    [InlineData("""{ "directed": 1 }""")]
+    [InlineData("""{ "directed": null }""")]
+    public void Parse_DirectedThatIsNotABoolean_ThrowsFormatException(string json)
+    {
+        Assert.Throws<FormatException>(() => GraphJson.Parse(json));
+        Assert.Throws<FormatException>(() => GraphJson.ParseDocument(json));
+    }
+
+    [Theory]
+    [InlineData("""{ "directed": true, "nodes": { "id": "a" } }""")]
+    [InlineData("""{ "directed": true, "nodes": "a" }""")]
+    [InlineData("""{ "directed": true, "edges": { "source": "a", "target": "b" } }""")]
+    [InlineData("""{ "directed": true, "edges": 3 }""")]
+    public void Parse_NodesOrEdgesThatAreNotAnArray_ThrowsFormatException(string json)
+    {
+        Assert.Throws<FormatException>(() => GraphJson.Parse(json));
+        Assert.Throws<FormatException>(() => GraphJson.ParseDocument(json));
+    }
+
+    [Theory]
+    [InlineData("""{ "directed": true, "nodes": [ "a" ] }""")]
+    [InlineData("""{ "directed": true, "nodes": [ [ "a" ] ] }""")]
+    [InlineData("""{ "directed": true, "nodes": [ { "id": 7 } ] }""")]
+    [InlineData("""{ "directed": true, "edges": [ "a-b" ] }""")]
+    [InlineData("""{ "directed": true, "edges": [ { "source": "a", "target": 2 } ] }""")]
+    public void Parse_NodeOrEdgeThatIsNotAnObjectWithStringIds_ThrowsFormatException(string json)
+    {
+        Assert.Throws<FormatException>(() => GraphJson.Parse(json));
+        Assert.Throws<FormatException>(() => GraphJson.ParseDocument(json));
+    }
+
+    [Fact]
+    public void ParseUndirected_OnDirectedDocument_ThrowsFormatException()
+    {
+        const string json = """{ "directed": true, "edges": [ { "source": "a", "target": "b", "weight": 2 } ] }""";
+
+        var exception = Assert.Throws<FormatException>(() => GraphJson.ParseUndirected(json));
+        Assert.Throws<FormatException>(() => GraphJson.ParseUndirectedWeighted(json));
+        Assert.Contains("an undirected graph was requested", exception.Message);
+    }
+
+    [Fact]
+    public void ParseDirectedWeighted_OnUndirectedDocument_ThrowsFormatException()
+    {
+        const string json = """{ "directed": false, "edges": [ { "source": "a", "target": "b", "weight": 2 } ] }""";
+
+        var exception = Assert.Throws<FormatException>(() => GraphJson.ParseDirectedWeighted(json));
+        Assert.Contains("a directed graph was requested", exception.Message);
+    }
+
+    [Fact]
+    public void ToJson_VertexIdOption_WritesThatIdForNodesAndEdgeEndpoints()
+    {
+        var graph = new DirectedGraph<int, Edge<int>>();
+        graph.AddEdge(new Edge<int>(1, 2));
+        graph.AddVertex(3);
+        var options = new GraphJsonExportOptions<int, Edge<int>> { VertexId = vertex => $"n{vertex}" };
+
+        var restored = GraphJson.ParseDirected(graph.ToJson(options));
+
+        Assert.Equal(["n1", "n2", "n3"], restored.Vertices);
+        Assert.Equal([new Edge<string>("n1", "n2")], restored.Edges);
+    }
+
+    [Fact]
+    public void ToJson_EdgeEndpointTheGraphDoesNotList_IsWrittenWithItsOwnText()
+    {
+        var graph = new LooseGraph(["a"], [new Edge<string>("a", "ghost")]);
+
+        var json = graph.ToJson();
+
+        Assert.Contains("\"target\": \"ghost\"", json);
+        Assert.DoesNotContain("\"id\": \"ghost\"", json);
+    }
 }

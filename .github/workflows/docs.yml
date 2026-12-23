@@ -1,20 +1,19 @@
 name: Docs
 
 # Builds the DocFX site and deploys it to GitHub Pages on pushes to master.
-# Manual dispatch builds without deploying (dry run) unless run on master.
+# Pull requests build the site without deploying, so a docfx failure (the
+# build treats warnings as errors) shows on the pull request and not after
+# the merge. Manual dispatch builds without deploying unless run on master.
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
+# The build only reads the repository; the deploy job asks for more below.
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -45,6 +44,14 @@ jobs:
     if: github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # On the deploy job, not the workflow: a pull-request build must not
+    # queue behind, or displace, a deployment that is waiting.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -24,6 +24,14 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
     private bool[,] _has;
     private TEdge[,] _matrix;
 
+    // Bumped by the two mutations that move or drop matrix indexes:
+    // RemoveVertex relocates the last vertex into the freed slot and Clear
+    // shrinks the arrays, so a running enumeration's row and column indexes
+    // would name another vertex or lie outside them. Adding a vertex or an
+    // edge and removing an edge leave every index where it was, so an
+    // enumeration carries on and sees the graph as it then is.
+    private int _version;
+
     private protected AdjacencyMatrixGraphBase(IEqualityComparer<TVertex> vertexComparer)
     {
         ArgumentNullException.ThrowIfNull(vertexComparer);
@@ -57,6 +65,7 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
     {
         get
         {
+            var version = _version;
             for (var row = 0; row < VertexCount; row++)
             {
                 for (var column = 0; column < VertexCount; column++)
@@ -66,6 +75,7 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
                     if (_has[row, column] && (IsDirected || row <= column))
                     {
                         yield return _matrix[row, column];
+                        ThrowIfModifiedSince(version);
                     }
                 }
             }
@@ -174,6 +184,7 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
 
         _index.Remove(vertex);
         _ordinals.RemoveAt(last);
+        _version++;
         return true;
     }
 
@@ -225,6 +236,7 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
         _has = new bool[InitialCapacity, InitialCapacity];
         _matrix = new TEdge[InitialCapacity, InitialCapacity];
         EdgeCount = 0;
+        _version++;
     }
 
     /// <inheritdoc/>
@@ -260,10 +272,10 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
     /// <inheritdoc/>
     public IEnumerable<TEdge> AdjacentEdges(TVertex vertex)
     {
-        var position = IndexOf(vertex);
+        IndexOf(vertex); // validate now; the sequences look the vertex up again when enumerated
         return IsDirected
-            ? EdgesInRow(position).Concat(EdgesInColumn(position, skipDiagonal: true))
-            : EdgesInRow(position);
+            ? EdgesInRow(vertex).Concat(EdgesInColumn(vertex, skipDiagonal: true))
+            : EdgesInRow(vertex);
     }
 
     private protected int IndexOf(TVertex vertex, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(vertex))] string? paramName = null)
@@ -302,25 +314,53 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
         return count;
     }
 
-    private protected IEnumerable<TEdge> EdgesInRow(int row)
+    /// <summary>
+    /// The edges in the row of <paramref name="vertex"/>. The row is looked up
+    /// when enumeration starts, not when the sequence is created: removing a
+    /// vertex moves another one into its slot and <see cref="Clear"/> shrinks
+    /// the matrix, so an index captured earlier could name another vertex or
+    /// lie outside the arrays.
+    /// </summary>
+    private protected IEnumerable<TEdge> EdgesInRow(TVertex vertex)
     {
+        var version = _version;
+        var row = IndexAtEnumeration(vertex);
         for (var j = 0; j < VertexCount; j++)
         {
             if (_has[row, j])
             {
                 yield return _matrix[row, j];
+                ThrowIfModifiedSince(version);
             }
         }
     }
 
-    private protected IEnumerable<TEdge> EdgesInColumn(int column, bool skipDiagonal = false)
+    /// <summary>The edges in the column of <paramref name="vertex"/>; see <see cref="EdgesInRow"/>.</summary>
+    private protected IEnumerable<TEdge> EdgesInColumn(TVertex vertex, bool skipDiagonal = false)
     {
+        var version = _version;
+        var column = IndexAtEnumeration(vertex);
         for (var i = 0; i < VertexCount; i++)
         {
             if (_has[i, column] && !(skipDiagonal && i == column))
             {
                 yield return _matrix[i, column];
+                ThrowIfModifiedSince(version);
             }
+        }
+    }
+
+    private int IndexAtEnumeration(TVertex vertex)
+        => _index.TryGetValue(vertex, out var position)
+            ? position
+            : throw new InvalidOperationException(
+                $"Vertex '{vertex}' was removed from the graph after this edge sequence was obtained.");
+
+    private void ThrowIfModifiedSince(int version)
+    {
+        if (version != _version)
+        {
+            throw new InvalidOperationException("A vertex was removed from the graph or the graph was cleared; the enumeration cannot continue.");
         }
     }
 

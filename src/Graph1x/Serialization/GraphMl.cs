@@ -15,6 +15,8 @@ namespace Graph1x.Serialization;
 /// </summary>
 public static class GraphMl
 {
+    private const string AnyDomain = "";
+
     /// <summary>Parses a GraphML document, choosing directedness from its <c>edgedefault</c>.</summary>
     /// <param name="xml">The GraphML document text.</param>
     /// <returns>A directed or undirected multigraph over string vertex ids.</returns>
@@ -49,31 +51,35 @@ public static class GraphMl
             RequireDirection(xml, directed: false),
             (source, target, _) => new Edge<string>(source, target));
 
-    /// <summary>Parses a directed GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).</summary>
+    /// <summary>Parses a directed GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).
+    /// <paramref name="weightKey"/> is matched against the key id of each data element first, then against the
+    /// <c>attr.name</c> of the document's edge <c>&lt;key&gt;</c> declarations, which is where other tools put the name.</summary>
     /// <param name="xml">The GraphML document text.</param>
-    /// <param name="weightKey">The data key holding edge weights.</param>
+    /// <param name="weightKey">The id, or the declared <c>attr.name</c>, of the data key holding edge weights.</param>
     /// <returns>The imported weighted directed multigraph.</returns>
     /// <exception cref="FormatException">The document is not well-formed GraphML, is undirected, or holds a non-numeric weight.</exception>
     public static DirectedMultigraph<string, WeightedEdge<string, double>> ParseDirectedWeighted(
         string xml,
         string weightKey = GraphMlExtensions.WeightKeyId)
-        => Populate(
+        => PopulateWeighted(
             new DirectedMultigraph<string, WeightedEdge<string, double>>(),
             RequireDirection(xml, directed: true),
-            (source, target, element) => new WeightedEdge<string, double>(source, target, ReadWeight(element, weightKey)));
+            weightKey);
 
-    /// <summary>Parses an undirected GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).</summary>
+    /// <summary>Parses an undirected GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).
+    /// <paramref name="weightKey"/> is matched against the key id of each data element first, then against the
+    /// <c>attr.name</c> of the document's edge <c>&lt;key&gt;</c> declarations, which is where other tools put the name.</summary>
     /// <param name="xml">The GraphML document text.</param>
-    /// <param name="weightKey">The data key holding edge weights.</param>
+    /// <param name="weightKey">The id, or the declared <c>attr.name</c>, of the data key holding edge weights.</param>
     /// <returns>The imported weighted undirected multigraph.</returns>
     /// <exception cref="FormatException">The document is not well-formed GraphML, is directed, or holds a non-numeric weight.</exception>
     public static UndirectedMultigraph<string, WeightedEdge<string, double>> ParseUndirectedWeighted(
         string xml,
         string weightKey = GraphMlExtensions.WeightKeyId)
-        => Populate(
+        => PopulateWeighted(
             new UndirectedMultigraph<string, WeightedEdge<string, double>>(),
             RequireDirection(xml, directed: false),
-            (source, target, element) => new WeightedEdge<string, double>(source, target, ReadWeight(element, weightKey)));
+            weightKey);
 
     /// <summary>
     /// Parses a GraphML document into structure plus attributes: data
@@ -104,7 +110,7 @@ public static class GraphMl
                     var id = element.Attribute("id")?.Value
                         ?? throw new FormatException("A <node> element is missing the required id attribute.");
                     graph.AddVertex(id);
-                    vertexData[id] = ReadDataElements(element, keys);
+                    vertexData[id] = ReadDataElements(element, keys, "node");
                     break;
 
                 case "edge":
@@ -113,7 +119,13 @@ public static class GraphMl
                     var target = element.Attribute("target")?.Value
                         ?? throw new FormatException("An <edge> element is missing the required target attribute.");
                     graph.AddEdge(new Edge<string>(source, target));
-                    edgeData.Add(ReadDataElements(element, keys));
+                    edgeData.Add(ReadDataElements(element, keys, "edge"));
+
+                    // An edge may name a vertex that has no <node> element, or
+                    // whose <node> comes later and then replaces this entry. It
+                    // is in the graph all the same, so it gets vertex data too.
+                    vertexData.TryAdd(source, new Dictionary<string, object>());
+                    vertexData.TryAdd(target, new Dictionary<string, object>());
                     break;
 
                 default:
@@ -124,10 +136,18 @@ public static class GraphMl
         return new GraphDocument(graph, vertexData, edgeData);
     }
 
-    private static Dictionary<string, (string Name, GraphAttributeType Type)> ReadKeyDeclarations(
+    /// <summary>
+    /// Reads the <c>&lt;key&gt;</c> declarations, indexed by (domain, id). Ids
+    /// should be unique in a document, but files exist in which a node key and
+    /// an edge key share one (Graph1x wrote them up to 1.1.0), so the domain
+    /// is part of the index. Every declaration is also indexed under the empty
+    /// domain, later ones replacing earlier ones, as the fallback for a key
+    /// declared for all elements or used outside its domain.
+    /// </summary>
+    private static Dictionary<(string Domain, string Id), (string Name, GraphAttributeType Type)> ReadKeyDeclarations(
         XElement graphElement)
     {
-        var keys = new Dictionary<string, (string Name, GraphAttributeType Type)>();
+        var keys = new Dictionary<(string Domain, string Id), (string Name, GraphAttributeType Type)>();
         var root = graphElement.Parent;
         if (root is null)
         {
@@ -152,7 +172,11 @@ public static class GraphMl
                 "double" => GraphAttributeType.Double,
                 _ => GraphAttributeType.String,
             };
-            keys[id] = (name, type);
+            keys[(AnyDomain, id)] = (name, type);
+            if (key.Attribute("for")?.Value is { } domain)
+            {
+                keys[(domain, id)] = (name, type);
+            }
         }
 
         return keys;
@@ -160,7 +184,8 @@ public static class GraphMl
 
     private static IReadOnlyDictionary<string, object> ReadDataElements(
         XElement element,
-        Dictionary<string, (string Name, GraphAttributeType Type)> keys)
+        Dictionary<(string Domain, string Id), (string Name, GraphAttributeType Type)> keys,
+        string domain)
     {
         var data = new Dictionary<string, object>();
         foreach (var child in element.Elements().Where(e => e.Name.LocalName == "data"))
@@ -171,7 +196,8 @@ public static class GraphMl
                 continue;
             }
 
-            var (name, type) = keys.TryGetValue(keyId, out var declared)
+            var (name, type) = keys.TryGetValue((domain, keyId), out var declared)
+                || keys.TryGetValue((AnyDomain, keyId), out declared)
                 ? declared
                 : (keyId, GraphAttributeType.String);
             data[name] = ParseTypedValue(child.Value, type, name);
@@ -183,7 +209,9 @@ public static class GraphMl
     private static object ParseTypedValue(string text, GraphAttributeType type, string name) => type switch
     {
         GraphAttributeType.String => text,
-        GraphAttributeType.Bool => text switch
+        // Trimmed and lower-cased first: the numeric parsers below already
+        // ignore surrounding whitespace, and NetworkX writes True / False.
+        GraphAttributeType.Bool => text.Trim().ToLowerInvariant() switch
         {
             "true" or "1" => true,
             "false" or "0" => false,
@@ -279,10 +307,47 @@ public static class GraphMl
         return graph;
     }
 
-    private static double ReadWeight(XElement edgeElement, string weightKey)
+    private static TGraph PopulateWeighted<TGraph>(TGraph graph, XElement graphElement, string weightKey)
+        where TGraph : IMutableGraph<string, WeightedEdge<string, double>>
     {
-        var data = edgeElement.Elements()
-            .FirstOrDefault(e => e.Name.LocalName == "data" && e.Attribute("key")?.Value == weightKey);
+        var namedKeyIds = EdgeKeyIdsNamed(graphElement, weightKey);
+        return Populate(
+            graph,
+            graphElement,
+            (source, target, element) => new WeightedEdge<string, double>(
+                source, target, ReadWeight(element, weightKey, namedKeyIds)));
+    }
+
+    /// <summary>
+    /// The ids of the edge keys whose <c>attr.name</c> is <paramref name="name"/>.
+    /// GraphML data elements refer to a key by id, and the id is arbitrary:
+    /// most tools write <c>d0</c>, <c>d1</c>, ... and put the meaningful name
+    /// in <c>attr.name</c>.
+    /// </summary>
+    private static HashSet<string> EdgeKeyIdsNamed(XElement graphElement, string name)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        // The graph element was found among the root's children, so it has a parent.
+        foreach (var key in graphElement.Parent!.Elements().Where(e => e.Name.LocalName == "key"))
+        {
+            // A key without a for attribute applies to every element kind.
+            if (key.Attribute("attr.name")?.Value == name
+                && key.Attribute("for")?.Value is null or "edge" or "all"
+                && key.Attribute("id")?.Value is { } id)
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    private static double ReadWeight(XElement edgeElement, string weightKey, HashSet<string> namedKeyIds)
+    {
+        // The key id itself wins, as it always has; the declared name is the fallback.
+        var candidates = edgeElement.Elements().Where(e => e.Name.LocalName == "data").ToList();
+        var data = candidates.FirstOrDefault(e => e.Attribute("key")?.Value == weightKey)
+            ?? candidates.FirstOrDefault(e => e.Attribute("key")?.Value is { } keyId && namedKeyIds.Contains(keyId));
         if (data is null)
         {
             return 0.0;

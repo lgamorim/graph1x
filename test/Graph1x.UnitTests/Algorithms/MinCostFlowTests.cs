@@ -271,4 +271,33 @@ public class MinCostFlowTests
         var unreachable = Assert.Single(result.EdgeFlows, pair => pair.Edge.Source == "x");
         Assert.Equal(0, unreachable.Flow);
     }
+
+    [Fact]
+    public void FindMinimumCostMaximumFlow_CheapestFirstRouteMustBeUndone_ReroutesThroughTheReverseArc()
+    {
+        // u→t lets only two units through. The cheapest single route is
+        // s→a→b→u (3), but keeping it forces the second unit over c (8), 11 in
+        // all. The optimum is 10: s→a→u and s→b→u at 5 each, which the
+        // algorithm can only reach by sending the second unit back along a→b.
+        var graph = Network(
+            new CostEdge("s", "a", 1, 1),
+            new CostEdge("a", "b", 1, 1),
+            new CostEdge("b", "u", 1, 1),
+            new CostEdge("s", "b", 1, 4),
+            new CostEdge("a", "u", 1, 4),
+            new CostEdge("s", "c", 1, 4),
+            new CostEdge("c", "u", 1, 4),
+            new CostEdge("u", "t", 2, 0));
+
+        var result = Algorithm().FindMinimumCostMaximumFlow(graph, "s", "t");
+
+        Assert.Equal(2, result.FlowValue);
+        Assert.Equal(10, result.TotalCost);
+        var flows = result.EdgeFlows.ToDictionary(pair => (pair.Edge.Source, pair.Edge.Target), pair => pair.Flow);
+        Assert.Equal(0, flows[("a", "b")]);
+        Assert.Equal(0, flows[("s", "c")]);
+        Assert.Equal(0, flows[("c", "u")]);
+        Assert.Equal(1, flows[("a", "u")]);
+        Assert.Equal(1, flows[("s", "b")]);
+    }
 }

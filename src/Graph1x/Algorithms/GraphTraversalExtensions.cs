@@ -31,8 +31,11 @@ public static class GraphTraversalExtensions
 
         IEnumerable<TVertex> Iterator()
         {
-            var visited = new HashSet<TVertex>(graph.VertexCount, graph.VertexComparer) { start };
-            var queue = new Queue<TVertex>(graph.VertexCount);
+            // The caller may stop enumerating at any point, so reserve for a
+            // bounded number of vertices, not for the whole graph.
+            var capacity = GraphTraversalCore.EarlyExitCapacity(graph);
+            var visited = new HashSet<TVertex>(capacity, graph.VertexComparer) { start };
+            var queue = new Queue<TVertex>(capacity);
             queue.Enqueue(start);
 
             while (queue.Count > 0)
@@ -73,7 +76,7 @@ public static class GraphTraversalExtensions
 
         IEnumerable<TVertex> Iterator()
         {
-            var visited = new HashSet<TVertex>(graph.VertexCount, graph.VertexComparer) { start };
+            var visited = new HashSet<TVertex>(GraphTraversalCore.EarlyExitCapacity(graph), graph.VertexComparer) { start };
             var stack = new Stack<IEnumerator<TVertex>>();
             yield return start;
             stack.Push(GraphTraversalCore.Successors(graph, start).GetEnumerator());
@@ -120,7 +123,7 @@ public static class GraphTraversalExtensions
 
         IEnumerable<TVertex> Iterator()
         {
-            var visited = new HashSet<TVertex>(graph.VertexCount, graph.VertexComparer) { start };
+            var visited = new HashSet<TVertex>(GraphTraversalCore.EarlyExitCapacity(graph), graph.VertexComparer) { start };
             var stack = new Stack<(TVertex Vertex, IEnumerator<TVertex> Successors)>();
             stack.Push((start, GraphTraversalCore.Successors(graph, start).GetEnumerator()));
 

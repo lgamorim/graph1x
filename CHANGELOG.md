@@ -6,7 +6,182 @@ All notable changes to Graph1x are documented in this file. The format follows
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-09-07
+## [1.1.1] - 2026-12-23
+
+### Fixed
+
+- `DinicMaximumFlow` threw `ArgumentOutOfRangeException` on some floating-point
+  capacities. When rounding left the bottleneck arc of an augmenting path a
+  sliver short of saturated, the retreat step found no saturated arc and
+  removed a range starting at index -1. It now retreats to the bottleneck arc
+  and pushes the remainder. Integer capacities were never affected.
+
+- Maximum flow never returned (`MaximumFlow`, `EdmondsKarpMaximumFlow`,
+  `MinCostMaximumFlow`) or failed on an internal index error (`DinicMaximumFlow`)
+  when a capacity was `NaN` or a source-to-sink path had infinite capacity on
+  every edge. A `NaN` capacity is now rejected with `NegativeWeightException`,
+  like a negative one, wherever the edge sits in the network; an unbounded flow
+  throws `InvalidOperationException`. Infinite capacities behind a finite
+  bottleneck keep working.
+
+- Weighted `BetweennessCentrality` threw `NegativeWeightException` for a graph
+  whose only zero weights were on self-loops, a regression in 1.0.1. A
+  zero-weight self-loop ties a vertex only with itself and lies on no shortest
+  path, so it is accepted again. Zero weights between distinct vertices, and
+  negative weights anywhere, are still rejected.
+
+- `KatzCentrality` returned `0.0` for every vertex, or `NaN` for every vertex,
+  when the iteration had not converged and the scores had grown large — which
+  the default `alpha` of 0.1 already does on dense graphs. The final
+  normalization squared the scores and overflowed. The scores are now scaled
+  before squaring, so the current values come back L2-normalized as documented;
+  when the scores themselves have overflowed, `ArgumentOutOfRangeException` is
+  thrown for `alpha`. A `NaN` or infinite `alpha` or `beta` is rejected up front
+  (`double.NaN` was, but not every NaN). Scores too small to square are now
+  normalized as well, instead of being returned as they were.
+
+- `FindBridges`, `TwoEdgeConnectedComponents` and `BiconnectedComponents`
+  returned wrong results — no bridges, merged components, every edge listed
+  twice — on a custom `IReadOnlyGraph` whose `AdjacentEdges` yields a different
+  edge value from each endpoint (for example `Edge(a, b)` from `a` and
+  `Edge(b, a)` from `b`), a regression in 1.1.0. The built-in graph types were
+  not affected.
+
+- Edge sequences of `DirectedAdjacencyMatrixGraph` and
+  `UndirectedAdjacencyMatrixGraph` (`Edges`, `OutEdges`, `InEdges`,
+  `AdjacentEdges`) went wrong when the graph was changed after the sequence was
+  obtained: after `RemoveVertex` they could return another vertex's edges or
+  nothing, and after `Clear` they could throw `IndexOutOfRangeException`. A
+  sequence now finds its vertex when it is enumerated, so one obtained earlier
+  reflects the graph as it is, and throws `InvalidOperationException` if its
+  vertex has been removed. Calling `RemoveVertex` or `Clear` *during* an
+  enumeration now throws `InvalidOperationException` at the next step instead
+  of yielding wrong edges. Adding vertices or edges and removing edges during
+  an enumeration still work as they did in 1.1.0.
+
+- `DirectedMultigraph.OutEdges` / `InEdges`, `UndirectedMultigraph.AdjacentEdges`,
+  `Hypergraph.Hyperedges` / `IncidentHyperedges` and `Hyperedge.Vertices`
+  returned the graph's internal list or set, so a caller could cast the result
+  back and change it — also through `AsReadOnly()` and on a `ToFrozen()`
+  snapshot — leaving counts and incidence out of step. They now return
+  read-only views. The views are still live, and the declared return types are
+  unchanged; code that cast a result to `List<T>` or `HashSet<T>` no longer
+  can.
+
+- `Subgraph` stored the vertex instances passed in the selection instead of
+  the graph's own. With a custom comparer the subgraph's vertices then differed
+  from its edges' endpoints (`"LISBON"` as a vertex, `"Lisbon"` on the edge),
+  and with vertices compared by key it held the caller's lookup objects rather
+  than the stored ones. The subgraph now holds the source graph's instances,
+  still in the order of the selection.
+
+- `GraphMl.ParseDirectedWeighted` and `ParseUndirectedWeighted` read every
+  weight as `0.0`, with no error, for GraphML written by NetworkX, igraph, yEd
+  and most other tools. Those name the attribute in the `<key>` declaration
+  (`attr.name="weight"`) and give it an arbitrary id such as `d0`, while the
+  importer compared `weightKey` with the id only. `weightKey` is now also
+  matched against the `attr.name` of the edge keys; a data element whose key id
+  equals `weightKey` still takes precedence.
+
+- `GraphMl.ParseDocument` threw `FormatException` on boolean attributes written
+  as `True` / `False`, as NetworkX writes them, or with surrounding whitespace.
+  Boolean values are now trimmed and compared case-insensitively.
+
+- `GraphJson.ParseDocument` and `GraphMl.ParseDocument` left vertices that
+  appear only as edge endpoints out of `VertexData`, so indexing it with a
+  vertex of the parsed graph could throw `KeyNotFoundException`. Every vertex
+  of the graph now has an entry, empty when the document gave it no data.
+
+- `ToGraphMl` wrote two `<key>` elements with the same `id` when a vertex
+  attribute and an edge attribute had the same name (or a vertex attribute was
+  named `weight` next to `EdgeWeight`), which is invalid GraphML;
+  `GraphMl.ParseDocument` then typed both by the later declaration or threw
+  `FormatException`. A key whose name is already taken now gets a qualified id
+  (`edge.label`), with `attr.name` unchanged; documents without such a clash
+  come out exactly as before. `ParseDocument` also resolves a data element by
+  the key declared for its own element kind first, so files written by earlier
+  versions read correctly.
+
+- `ToDot`, `ToGraphMl` and `ToJson` wrote an edge with the text of the edge's
+  own endpoints instead of the id of the vertex stored in the graph. With a
+  custom vertex comparer the two can differ (`"Lisbon"` stored, `"LISBON"` on
+  the edge), so the export named a node it never declared and a reader created
+  an extra one. Edges are now written with the declared node's id. Graphs using
+  the default comparer were not affected.
+
+- `ToMermaid` produced text that Mermaid rejects or renders differently from
+  the label supplied. An empty vertex label (`v0[""]`) or edge label (`|""|`)
+  failed the whole diagram: an empty vertex label is now written as a space and
+  an empty edge label as a plain arrow. A backtick is escaped, since a label
+  starting with one was read as a Markdown string. A label Mermaid could take
+  for a `style` or `classDef` statement, such as `style:#fff`, lost a character
+  when rendered; its colons are now escaped too. A carriage return on its own
+  is a line break instead of being dropped, and a label selector that returns
+  `null` gives an empty label instead of a `NullReferenceException`. Checked
+  against Mermaid 11.17.2.
+
+- `ToMermaid` wrote `<`, `>`, `&` and `%%` in labels as they were, although
+  Mermaid renders labels as HTML and reads `%%` as the start of a comment or
+  directive anywhere in a diagram. `List<int>` showed as `List`, and label text
+  could be taken for markup or for a directive instead of being displayed.
+  These characters are now written as entities, so every label is shown as
+  text. A single `%` is unchanged. Checked against Mermaid 11.17.2.
+
+- The documentation of Dijkstra and A* said a negative edge weight is always
+  rejected with `NegativeWeightException`. It is rejected when the search
+  examines the edge: a point-to-point query stops as soon as the target is
+  settled, so a negative edge it never reaches goes unnoticed and the path
+  returned may not be the shortest. The XML documentation and the README now
+  say so. Behaviour is unchanged; scanning every edge first would cost O(E) per
+  query. Use Bellman-Ford when weights can be negative.
+
+- `BreadthFirstSearch`, `DepthFirstSearch`, `DepthFirstSearchPostOrder` and
+  point-to-point `ShortestPath` reserved memory for every vertex of the graph
+  on each call, so a search that stopped early, or started in a small
+  component, cost as much as the graph is large: about 2 MB to take the first
+  five vertices of a 100,000-vertex graph. They now reserve for at most 256
+  vertices and grow with what they visit (about 6 KB for the same call).
+  Traversing a whole graph of more than 256 vertices allocates roughly 10–15%
+  more than in 1.1.0, in exchange; `ShortestPathsFrom` is unchanged.
+
+- `PageRank`, `EigenvectorCentrality` and `KatzCentrality` accepted a negative
+  or `NaN` `tolerance`. No iteration can change by less than that, so the loop
+  always ran to `maxIterations` without saying so. They now throw
+  `ArgumentOutOfRangeException`. A tolerance of zero is still accepted, and
+  now does what it says: the iteration stops as soon as nothing changes. In
+  1.1.0 a zero tolerance also ran to `maxIterations` every time, because the
+  loop stopped only when the change was strictly below the tolerance.
+
+- `DirectedAcyclicGraph.AddEdge(default)` returned `false`, taking an edge
+  with no endpoints for a self-loop. It now throws `ArgumentNullException`, as
+  every other graph type does.
+
+- `ToDot` deleted a carriage return that was not followed by a line feed, so
+  the vertices `"a\rb"` and `"ab"` were written as the same node. A lone
+  carriage return is now written as a line break, like `\n` and `\r\n`.
+
+- `ToDot` threw `NullReferenceException` when a `VertexLabel` or `EdgeLabel`
+  selector returned `null` or `GraphName` was `null`. A `null` is now written
+  as an empty string.
+
+- `GraphGenerator.WattsStrogatz` reported an out-of-range `rewiringProbability`
+  under the parameter name `edgeProbability`, which the method does not have.
+
+- `ToMermaid` reported an undefined `MermaidDirection` under the parameter name
+  `direction`, which the method does not have, and without the value. The
+  `ArgumentOutOfRangeException` now names `options`, carries the value, and is
+  listed in the method's documentation.
+
+- Documentation that promised more than the code does, with no change in
+  behaviour: two README samples that threw or did not compile when pasted
+  now run as written; the doc comments on `TopologicalSort` (tie order after a
+  removal), `MaximumFlowResult.EdgeFlows` (self-loops are left out),
+  `MinimumCostFlowResult.TotalCost` (negative cycles the source cannot reach
+  are ignored), `ToGraphMl` (throws on characters XML 1.0 cannot represent)
+  and `EnumerateShortestPaths` (which graph changes are detected) say what
+  happens. The package description and tags list the current feature set.
+
+## [1.1.0] - 2026-10-07
 
 ### Added
 
@@ -43,7 +218,7 @@ All notable changes to Graph1x are documented in this file. The format follows
   iterative low-link DFS that already produced bridges and articulation
   points, so all four views agree by construction.
 
-## [1.0.1] - 2026-07-15
+## [1.0.1] - 2026-07-17
 
 Correctness and packaging fixes found after the 1.0.0 release. No API changes,
 but weighted `BetweennessCentrality` now rejects input it previously accepted —
@@ -74,7 +249,7 @@ see below.
 - Both READMEs gained CI and coverage badges and a "How this was built"
   disclosure; CI now publishes coverage to Codecov.
 
-## [1.0.0] - 2026-07-07
+## [1.0.0] - 2026-07-13
 
 First stable release. The public API is identical to 1.0.0-rc.1 (and to the
 surface shipped in 0.7.0): zero API delta through the release candidate.
@@ -85,7 +260,7 @@ fixes in patch versions. The API surface is analyzer-locked
 (Microsoft.CodeAnalysis.PublicApiAnalyzers), so any accidental change is a
 build error.
 
-## [1.0.0-rc.1] - 2026-07-06
+## [1.0.0-rc.1] - 2026-07-07
 
 Release candidate for 1.0.0. The public API surface shipped in 0.7.0 is
 frozen: no API changes between this candidate and 1.0.0.
@@ -184,12 +359,6 @@ frozen: no API changes between this candidate and 1.0.0.
 
 ## [0.5.0] - 2026-07-05
 
-### Changed
-
-- Dev dependencies refreshed to latest: coverlet.collector 10.0.1,
-  Microsoft.NET.Test.Sdk 18.7.0, xunit.runner.visualstudio 3.1.5,
-  BenchmarkDotNet 0.15.8. The library itself keeps zero package references.
-
 ### Added
 
 - DocFX documentation site (API reference generated from the XML docs)
@@ -210,6 +379,11 @@ frozen: no API changes between this candidate and 1.0.0.
 
 ### Changed
 
+- Dev dependencies refreshed to latest: coverlet.collector 10.0.1,
+  Microsoft.NET.Test.Sdk 18.7.0, xunit.runner.visualstudio 3.1.5,
+  BenchmarkDotNet 0.15.8. The library itself keeps zero runtime package
+  references; the PublicApiAnalyzers reference added in this release is
+  build-only.
 - `PageRank` is now a single method with four optional parameters (the token
   overload merged in), per the Roslyn optional-parameter API guideline; all
   existing call shapes still compile.

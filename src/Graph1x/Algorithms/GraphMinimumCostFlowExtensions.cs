@@ -23,7 +23,8 @@ public static class GraphMinimumCostFlowExtensions
     /// <param name="capacitySelector">Maps an edge to its (non-negative) capacity.</param>
     /// <param name="costSelector">Maps an edge to its per-unit cost.</param>
     /// <returns>The flow value, its total cost, and per-edge flows.</returns>
-    /// <exception cref="NegativeWeightException">An edge has negative capacity.</exception>
+    /// <exception cref="NegativeWeightException">An edge has negative or NaN capacity.</exception>
+    /// <exception cref="InvalidOperationException">The flow is unbounded: a source-to-sink path has infinite capacity on every edge.</exception>
     /// <exception cref="NegativeCycleException">A negative-cost cycle is reachable from the source.</exception>
     public static MinimumCostFlowResult<TVertex, TEdge, TWeight> MinimumCostMaximumFlow<TVertex, TEdge, TWeight>(
         this IDirectedGraph<TVertex, TEdge> graph,
@@ -51,7 +52,8 @@ public static class GraphMinimumCostFlowExtensions
     /// <param name="costSelector">Maps an edge to its per-unit cost.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively.</param>
     /// <returns>The flow value, its total cost, and per-edge flows.</returns>
-    /// <exception cref="NegativeWeightException">An edge has negative capacity.</exception>
+    /// <exception cref="NegativeWeightException">An edge has negative or NaN capacity.</exception>
+    /// <exception cref="InvalidOperationException">The flow is unbounded: a source-to-sink path has infinite capacity on every edge.</exception>
     /// <exception cref="NegativeCycleException">A negative-cost cycle is reachable from the source.</exception>
     /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
     public static MinimumCostFlowResult<TVertex, TEdge, TWeight> MinimumCostMaximumFlow<TVertex, TEdge, TWeight>(

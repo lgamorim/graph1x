@@ -35,7 +35,10 @@ internal static class DijkstraCore
         where TWeight : INumber<TWeight>
     {
         var comparer = graph.VertexComparer;
-        var capacity = graph.VertexCount;
+        // A single-source run settles every reachable vertex, so it reserves
+        // for the whole graph. A run with a target stops when the target is
+        // settled, which may be after two vertices.
+        var capacity = hasTarget ? GraphTraversalCore.EarlyExitCapacity(graph) : graph.VertexCount;
         var distance = new Dictionary<TVertex, TWeight>(capacity, comparer) { [source] = TWeight.Zero };
         var predecessor = new Dictionary<TVertex, TVertex>(capacity, comparer);
         var settled = new HashSet<TVertex>(capacity, comparer);

@@ -2,8 +2,6 @@
 
     <PropertyGroup>
         <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <!-- Reflection-free library: claim trim/AOT compatibility and let the
              analyzers enforce it from now on. -->
         <IsAotCompatible>true</IsAotCompatible>
@@ -20,13 +18,13 @@
 
     <PropertyGroup>
         <PackageId>Graph1x</PackageId>
-        <Version>1.1.0</Version>
+        <Version>1.1.1</Version>
         <!-- NuGet.org ownership is account-based: the lgamorim account becomes
              the package owner by publishing it (the nuspec owners element is
              deprecated and not supported by SDK pack). -->
         <Authors>Luís Amorim</Authors>
-        <Description>A graph manipulation library for .NET: directed/undirected, weighted (generic math), multigraphs, DAG-enforcing and dense matrix-backed graphs, plus hypergraphs — with traversals, cycle detection, topological sort, connectivity/SCC, shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall, A*), minimum spanning trees (Kruskal, Prim), and structural queries.</Description>
-        <PackageTags>graph;graphs;algorithms;dijkstra;topological-sort;mst;hypergraph;multigraph;dag</PackageTags>
+        <Description>A graph library for .NET: directed and undirected graphs, weighted via generic math, multigraphs, DAG-enforcing and dense matrix-backed graphs, and hypergraphs — with traversals, cycle detection, topological sort, connectivity and cut elements, shortest paths (Dijkstra, Bellman-Ford, Floyd-Warshall, Johnson, A*, k-shortest), minimum spanning trees, maximum and minimum-cost flow, bipartite matching, centrality and PageRank, clustering, cliques, coloring, Eulerian trails, and DOT, Mermaid, GraphML and JSON serialization.</Description>
+        <PackageTags>graph;graphs;algorithms;shortest-path;dijkstra;topological-sort;mst;max-flow;matching;centrality;pagerank;graphml;dot;mermaid;hypergraph;multigraph;dag</PackageTags>
         <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
         <PackageReadmeFile>README.nuget.md</PackageReadmeFile>
         <PackageIcon>icon.png</PackageIcon>

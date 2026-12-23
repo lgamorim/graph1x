@@ -174,4 +174,18 @@ public class GraphJsonAttributeTests
         Assert.Throws<FormatException>(() => GraphJson.ParseDocument("not json"));
         Assert.Throws<FormatException>(() => GraphJson.ParseDocument("{ \"nodes\": [] }"));
     }
+
+    [Fact]
+    public void ToJson_FloatAttribute_IsWrittenAsANumber()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a");
+
+        var json = graph.ToJson(new GraphJsonExportOptions<string, Edge<string>>
+        {
+            VertexAttributes = [GraphAttribute<string>.Float("ratio", _ => 0.5f)],
+        });
+
+        Assert.Contains("\"ratio\": 0.5", json);
+    }
 }

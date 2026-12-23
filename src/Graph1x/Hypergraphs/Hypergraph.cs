@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Graph1x.Hypergraphs;
 
 /// <summary>
@@ -14,6 +16,10 @@ public sealed class Hypergraph<TVertex>
     private readonly Dictionary<TVertex, List<Hyperedge<TVertex>>> _incidence;
     private readonly List<Hyperedge<TVertex>> _hyperedges;
 
+    // Queries hand out read-only views, never the lists themselves, which a
+    // caller could cast back and change behind the hypergraph's back.
+    private readonly ReadOnlyCollection<Hyperedge<TVertex>> _hyperedgesView;
+
     /// <summary>Initializes an empty hypergraph using the default vertex comparer.</summary>
     public Hypergraph()
         : this(EqualityComparer<TVertex>.Default)
@@ -29,6 +35,7 @@ public sealed class Hypergraph<TVertex>
         VertexComparer = vertexComparer;
         _incidence = new Dictionary<TVertex, List<Hyperedge<TVertex>>>(vertexComparer);
         _hyperedges = [];
+        _hyperedgesView = _hyperedges.AsReadOnly();
     }
 
     /// <summary>Gets the comparer used to identify vertices.</summary>
@@ -44,7 +51,7 @@ public sealed class Hypergraph<TVertex>
     public IEnumerable<TVertex> Vertices => _incidence.Keys;
 
     /// <summary>Gets the hyperedges of the hypergraph.</summary>
-    public IEnumerable<Hyperedge<TVertex>> Hyperedges => _hyperedges;
+    public IEnumerable<Hyperedge<TVertex>> Hyperedges => _hyperedgesView;
 
     /// <summary>Adds <paramref name="vertex"/> to the hypergraph.</summary>
     /// <param name="vertex">The vertex to add.</param>
@@ -163,7 +170,7 @@ public sealed class Hypergraph<TVertex>
     /// <returns>The incident hyperedges.</returns>
     /// <exception cref="ArgumentException">The vertex is not in the hypergraph.</exception>
     public IEnumerable<Hyperedge<TVertex>> IncidentHyperedges(TVertex vertex)
-        => IncidenceOf(vertex);
+        => IncidenceOf(vertex).AsReadOnly();
 
     /// <summary>Gets the number of hyperedges incident to <paramref name="vertex"/>.</summary>
     /// <param name="vertex">The vertex to measure.</param>

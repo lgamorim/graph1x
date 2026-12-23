@@ -11,7 +11,8 @@ namespace Graph1x.Serialization;
 /// asserted, diffed, and cached. Mermaid node identifiers cannot be arbitrary
 /// strings, so nodes get synthetic identifiers (<c>v0</c>, <c>v1</c>, … in
 /// insertion order) with the display label attached at declaration; labels
-/// are escaped, so arbitrary vertex strings are safe.
+/// are escaped, so arbitrary vertex strings are safe and are shown as text,
+/// never read as Mermaid syntax or as markup.
 /// </summary>
 public static class GraphMermaidExtensions
 {
@@ -32,6 +33,7 @@ public static class GraphMermaidExtensions
     /// <param name="options">Rendering options.</param>
     /// <returns>The Mermaid document: <c>--&gt;</c> edges for directed graphs, <c>---</c> for undirected ones.</returns>
     /// <exception cref="ArgumentNullException">Either argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The <c>Direction</c> of <paramref name="options"/> is not a defined <see cref="MermaidDirection"/> value.</exception>
     public static string ToMermaid<TVertex, TEdge>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
         MermaidExportOptions<TVertex, TEdge> options)
@@ -53,7 +55,20 @@ public static class GraphMermaidExtensions
             var id = "v" + ids.Count.ToString(CultureInfo.InvariantCulture);
             ids[vertex] = id;
             builder.Append("    ").Append(id).Append("[\"");
-            AppendEscaped(builder, vertexLabel(vertex));
+
+            // A selector can return null despite its signature. Mermaid rejects
+            // an empty quoted label, so an empty one is written as a space,
+            // which it draws as a node without text.
+            var label = vertexLabel(vertex);
+            if (string.IsNullOrEmpty(label))
+            {
+                builder.Append(' ');
+            }
+            else
+            {
+                AppendEscaped(builder, label);
+            }
+
             builder.Append("\"]\n");
         }
 
@@ -61,10 +76,11 @@ public static class GraphMermaidExtensions
         {
             builder.Append("    ").Append(ids[edge.Source]).Append(' ').Append(edgeOperator);
 
-            if (options.EdgeLabel is not null)
+            // An empty edge label is a plain arrow: Mermaid rejects |""|.
+            if (options.EdgeLabel?.Invoke(edge) is { Length: > 0 } edgeLabel)
             {
                 builder.Append("|\"");
-                AppendEscaped(builder, options.EdgeLabel(edge));
+                AppendEscaped(builder, edgeLabel);
                 builder.Append("\"|");
             }
 
@@ -80,13 +96,26 @@ public static class GraphMermaidExtensions
         MermaidDirection.LeftToRight => "LR",
         MermaidDirection.BottomToTop => "BT",
         MermaidDirection.RightToLeft => "RL",
-        _ => throw new ArgumentOutOfRangeException(nameof(direction)),
+        // Reported against the public method's parameter: the caller never
+        // passed anything called "direction".
+        _ => throw new ArgumentOutOfRangeException(
+            "options",
+            direction,
+            $"Direction is not a defined {nameof(MermaidDirection)} value."),
     };
 
     private static void AppendEscaped(StringBuilder builder, string value)
     {
-        foreach (var character in value)
+        // Before it decodes entities, Mermaid drops the last ';' of any line
+        // that looks like a style or classDef statement ("style...:...#...;"),
+        // which would cut an entity escape in half. Such a line needs a colon,
+        // so in a label that could be taken for one the colons become entities.
+        var escapeColons = value.Contains("style", StringComparison.Ordinal)
+            || value.Contains("classDef", StringComparison.Ordinal);
+
+        for (var i = 0; i < value.Length; i++)
         {
+            var character = value[i];
             switch (character)
             {
                 case '#':
@@ -102,7 +131,37 @@ public static class GraphMermaidExtensions
                     builder.Append("<br/>");
                     break;
                 case '\r':
-                    break; // normalize CRLF to the <br/> emitted for \n
+                    // CRLF is one line break, emitted for its \n; a carriage
+                    // return on its own is a line break too.
+                    if (i + 1 == value.Length || value[i + 1] != '\n')
+                    {
+                        builder.Append("<br/>");
+                    }
+
+                    break;
+                case '`':
+                    // "`...`" is a Markdown string to Mermaid, with its own syntax.
+                    builder.Append("#96;");
+                    break;
+                case ':' when escapeColons:
+                    builder.Append("#58;");
+                    break;
+                case '<':
+                    // Mermaid renders labels as HTML, so the characters that
+                    // are markup there must be entities to show as text.
+                    builder.Append("#lt;");
+                    break;
+                case '>':
+                    builder.Append("#gt;");
+                    break;
+                case '&':
+                    builder.Append("#amp;");
+                    break;
+                case '%' when i + 1 < value.Length && value[i + 1] == '%':
+                    // "%%" starts a Mermaid comment or directive wherever it
+                    // appears in the document, so no two reach it side by side.
+                    builder.Append("#37;");
+                    break;
                 default:
                     builder.Append(character);
                     break;

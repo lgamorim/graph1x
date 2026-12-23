@@ -43,7 +43,8 @@ public sealed class MaximumFlowResult<TVertex, TEdge, TWeight>
 
     /// <summary>
     /// Gets the flow carried by each edge of the network (parallel edges are
-    /// listed individually). Edges carrying zero flow are included.
+    /// listed individually). Edges carrying zero flow are included. Self-loops
+    /// are not: they can carry no flow from source to sink and are left out.
     /// </summary>
     public IReadOnlyList<(TEdge Edge, TWeight Flow)> EdgeFlows { get; }
 

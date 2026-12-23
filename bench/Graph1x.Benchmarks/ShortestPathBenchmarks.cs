@@ -50,6 +50,11 @@ public class ShortestPathBenchmarks
     public int DijkstraCornerToCorner()
         => _grid.ShortestPath(0, (Width * Width) - 1, _ => 1).Distance;
 
+    // A point-to-point query that settles two vertices of the 2,500.
+    [Benchmark]
+    public int DijkstraAdjacentPair()
+        => _grid.ShortestPath(0, 1, _ => 1).Distance;
+
     [Benchmark]
     public int AStarManhattanCornerToCorner()
     {

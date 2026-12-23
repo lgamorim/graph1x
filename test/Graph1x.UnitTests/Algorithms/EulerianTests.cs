@@ -28,6 +28,14 @@ public class EulerianTests
         return graph;
     }
 
+    /// <summary>
+    /// Each distinct edge with the number of times it occurs. A trail that
+    /// repeats one edge and skips another has the right length and can still
+    /// be continuous, so the edges themselves have to be compared.
+    /// </summary>
+    private static HashSet<(TEdge Edge, int Count)> EdgeMultiset<TEdge>(IEnumerable<TEdge> edges)
+        => [.. edges.GroupBy(edge => edge).Select(group => (group.Key, group.Count()))];
+
     /// <summary>Asserts the trail uses every edge exactly once and is connected end to end.</summary>
     private static void AssertValidTrail<TEdge>(
         IReadOnlyGraph<string, TEdge> graph,
@@ -36,6 +44,7 @@ public class EulerianTests
         where TEdge : Graph1x.Edges.IEdge<string>
     {
         Assert.Equal(graph.EdgeCount, trail.Count);
+        Assert.Equal(EdgeMultiset(graph.Edges), EdgeMultiset(trail));
         if (trail.Count == 0)
         {
             return;
@@ -276,9 +285,12 @@ public class EulerianTests
 
         Assert.NotNull(circuit);
         Assert.Equal(graph.EdgeCount, circuit.Count);
+        Assert.Equal(EdgeMultiset(graph.Edges), EdgeMultiset(circuit));
         for (var i = 1; i < circuit.Count; i++)
         {
             Assert.Equal(circuit[i - 1].Target, circuit[i].Source);
         }
+
+        Assert.Equal(circuit[^1].Target, circuit[0].Source);
     }
 }

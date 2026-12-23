@@ -1,0 +1,6 @@
+/* The logo image is 256x128. The template sets no size on it, so without
+   this rule it overflows the 60px header. */
+#logo {
+  height: 40px;
+  width: auto;
+}

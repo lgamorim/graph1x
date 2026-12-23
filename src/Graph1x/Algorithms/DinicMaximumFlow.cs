@@ -9,7 +9,9 @@ namespace Graph1x.Algorithms;
 /// by a blocking flow found with cursor-guided depth-first walks. O(V²·E) in
 /// general and substantially faster than Edmonds-Karp on large or dense
 /// networks (O(E·√V) on unit-capacity graphs); interchangeable with it behind
-/// <see cref="IMaximumFlowAlgorithm{TVertex, TEdge, TWeight}"/>.
+/// <see cref="IMaximumFlowAlgorithm{TVertex, TEdge, TWeight}"/>. Parallel
+/// edges are separate arcs, each with its own flow; self-loops carry no flow
+/// and are left out of the result.
 /// </summary>
 /// <typeparam name="TVertex">The vertex type.</typeparam>
 /// <typeparam name="TEdge">The edge type.</typeparam>
@@ -111,11 +113,18 @@ public sealed class DinicMaximumFlow<TVertex, TEdge, TWeight> : IMaximumFlowAlgo
             if (current == sink)
             {
                 var bottleneck = network.Residual(path[0]);
+                var bottleneckIndex = 0;
                 for (var i = 1; i < path.Count; i++)
                 {
-                    bottleneck = TWeight.Min(bottleneck, network.Residual(path[i]));
+                    var residual = network.Residual(path[i]);
+                    if (residual < bottleneck)
+                    {
+                        bottleneck = residual;
+                        bottleneckIndex = i;
+                    }
                 }
 
+                ResidualNetwork<TVertex, TEdge, TWeight>.ThrowIfUnbounded(bottleneck);
                 foreach (var arc in path)
                 {
                     network.Push(arc, bottleneck);
@@ -124,7 +133,15 @@ public sealed class DinicMaximumFlow<TVertex, TEdge, TWeight> : IMaximumFlowAlgo
                 total += bottleneck;
 
                 // Retreat to the tail of the first saturated arc on the path.
+                // Floating-point rounding can leave the bottleneck arc a sliver
+                // short of saturated, so that no arc qualifies; retreat to it
+                // anyway and let the search push the remainder.
                 var truncateAt = path.FindIndex(arc => network.Residual(arc) <= TWeight.Zero);
+                if (truncateAt < 0)
+                {
+                    truncateAt = bottleneckIndex;
+                }
+
                 path.RemoveRange(truncateAt, path.Count - truncateAt);
                 current = path.Count > 0 ? network.Head(path[^1]) : source;
                 continue;
