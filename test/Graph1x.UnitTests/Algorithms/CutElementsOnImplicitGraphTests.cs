@@ -1,5 +1,6 @@
 using Graph1x;
 using Graph1x.Algorithms;
+using Graph1x.Builders;
 using Graph1x.Edges;
 
 namespace Graph1x.UnitTests.Algorithms;
@@ -145,4 +146,46 @@ public class CutElementsOnImplicitGraphTests
 
         Assert.Equal(2, Assert.Single(components).Count);
     }
+
+    [Fact]
+    public void BiconnectedComponents_CycleWhereEveryVertexSeesItsParentFirst_IsOneComponentOfEveryEdge()
+    {
+        // Each vertex lists the edge back to its predecessor before the edge
+        // onward, so every tree edge is met again from the child's side while
+        // the block is still open.
+        const int Size = 200;
+        var connections = Enumerable.Range(0, Size).Select(vertex => (vertex, (vertex + 1) % Size)).ToArray();
+        var graph = new ImplicitGraph(connections);
+
+        var components = graph.BiconnectedComponents();
+
+        var component = Assert.Single(components);
+        Assert.Equal(connections.Select(Sorted).Order(), component.Select(Normalize).Order());
+        Assert.Empty(graph.FindBridges());
+        Assert.Empty(graph.FindArticulationPoints());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void CutElements_RandomGraphWithPerEndpointEdgeObjects_MatchTheStoredGraph(int seed)
+    {
+        // Sparse enough to have bridges, articulation points and several
+        // blocks nested inside one another.
+        var stored = GraphGenerator.ErdosRenyi(vertexCount: 60, edgeProbability: 0.045, seed);
+        var graph = new ImplicitGraph(stored.Edges.Select(edge => (edge.Source, edge.Target)).ToArray());
+
+        Assert.Equal(Blocks(stored.BiconnectedComponents()), Blocks(graph.BiconnectedComponents()));
+        Assert.Equal(stored.FindBridges().Select(Normalize).Order(), graph.FindBridges().Select(Normalize).Order());
+        Assert.Equal(stored.FindArticulationPoints().Order(), graph.FindArticulationPoints().Order());
+    }
+
+    private static (int, int) Sorted((int First, int Second) connection)
+        => (Math.Min(connection.First, connection.Second), Math.Max(connection.First, connection.Second));
+
+    private static List<string> Blocks(IEnumerable<IEnumerable<Edge<int>>> components)
+        => [.. components.Select(component => string.Join(' ', component.Select(Normalize).Order())).Order(StringComparer.Ordinal)];
 }

@@ -318,6 +318,12 @@ public static class GraphConnectivityExtensions
         var articulationPoints = new HashSet<TVertex>(comparer);
         var components = new List<IReadOnlyList<TEdge>>();
         var edgeStack = collectComponents ? new List<TEdge>() : null;
+
+        // Edge-stack slots that turned out to hold a tree edge seen again from
+        // the child's side. They are left in place and passed over when their
+        // component is collected: taking one out of the middle would shift
+        // every edge above it, which is quadratic on one large block.
+        HashSet<int>? discountedSlots = null;
         var time = 0;
 
         foreach (var root in graph.Vertices)
@@ -413,7 +419,10 @@ public static class GraphConnectivityExtensions
                         // side: it is not a back edge. Its stack slot is still
                         // valid, because descendants only pop above their own base.
                         backEdgesToParent--;
-                        edgeStack?.RemoveAt(frame.FirstEdgeToParentIndex);
+                        if (edgeStack is not null)
+                        {
+                            (discountedSlots ??= []).Add(frame.FirstEdgeToParentIndex);
+                        }
                     }
 
                     if (backEdgesToParent > 0)
@@ -441,7 +450,10 @@ public static class GraphConnectivityExtensions
                         var component = new List<TEdge>(count);
                         for (var i = frame.EdgeStackBase; i < edgeStack.Count; i++)
                         {
-                            component.Add(edgeStack[i]);
+                            if (discountedSlots is null || !discountedSlots.Remove(i))
+                            {
+                                component.Add(edgeStack[i]);
+                            }
                         }
 
                         edgeStack.RemoveRange(frame.EdgeStackBase, count);
