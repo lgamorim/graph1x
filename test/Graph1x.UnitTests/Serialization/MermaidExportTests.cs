@@ -7,7 +7,7 @@ namespace Graph1x.UnitTests.Serialization;
 public class MermaidExportTests
 {
     [Fact]
-    public void DirectedGraph_UsesArrowOperator()
+    public void ToMermaid_DirectedGraph_UsesArrowOperator()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
@@ -26,7 +26,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void UndirectedGraph_UsesTripleDashOperator()
+    public void ToMermaid_UndirectedGraph_UsesTripleDashOperator()
     {
         var graph = new UndirectedGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
@@ -38,7 +38,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void IsolatedVertices_AreDeclared()
+    public void ToMermaid_IsolatedVertices_AreDeclared()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
         graph.AddVertex("lonely");
@@ -47,7 +47,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void EmptyGraph_ProducesHeaderOnly()
+    public void ToMermaid_EmptyGraph_ProducesHeaderOnly()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
 
@@ -55,7 +55,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Quotes_AreEscapedAsEntities()
+    public void ToMermaid_Quotes_AreEscapedAsEntities()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
         graph.AddVertex("say \"hi\"");
@@ -64,7 +64,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Hashes_AreEscapedAsEntities()
+    public void ToMermaid_Hashes_AreEscapedAsEntities()
     {
         // '#' introduces Mermaid's entity escapes, so a literal one must be
         // escaped itself or the label renders as something else entirely.
@@ -75,7 +75,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void HashEscape_DoesNotCollideWithAnEscapedQuote()
+    public void ToMermaid_HashEscape_DoesNotCollideWithAnEscapedQuote()
     {
         // Distinct labels must produce distinct output: without escaping '#',
         // the literal text "#quot;" renders identically to a real quote.
@@ -90,7 +90,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Hashes_AreEscapedInEdgeLabels()
+    public void ToMermaid_Hashes_AreEscapedInEdgeLabels()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
@@ -104,7 +104,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Newlines_BecomeLineBreakTags()
+    public void ToMermaid_Newlines_BecomeLineBreakTags()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
         graph.AddVertex("line\nbreak");
@@ -117,7 +117,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void EdgeLabelSelector_EmitsLabeledEdges()
+    public void ToMermaid_EdgeLabelSelector_EmitsLabeledEdges()
     {
         var graph = new DirectedGraph<string, WeightedEdge<string, int>>();
         graph.AddEdge(new WeightedEdge<string, int>("a", "b", 7));
@@ -131,7 +131,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void UndirectedEdgeLabelSelector_EmitsLabeledEdges()
+    public void ToMermaid_UndirectedEdgeLabelSelector_EmitsLabeledEdges()
     {
         var graph = new UndirectedGraph<string, WeightedEdge<string, int>>();
         graph.AddEdge(new WeightedEdge<string, int>("a", "b", 7));
@@ -145,7 +145,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void VertexLabelSelector_RewritesLabelsButKeepsIds()
+    public void ToMermaid_VertexLabelSelector_RewritesLabelsButKeepsIds()
     {
         var graph = new DirectedGraph<int, Edge<int>>();
         graph.AddEdge(new Edge<int>(1, 2));
@@ -161,7 +161,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Direction_IsConfigurable()
+    public void ToMermaid_Direction_IsConfigurable()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
 
@@ -174,7 +174,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Multigraph_EmitsEveryParallelEdge()
+    public void ToMermaid_Multigraph_EmitsEveryParallelEdge()
     {
         var graph = new DirectedMultigraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
@@ -186,7 +186,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void SelfLoop_IsEmitted()
+    public void ToMermaid_SelfLoop_IsEmitted()
     {
         var graph = new UndirectedGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "a"));
@@ -195,7 +195,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void Output_UsesInsertionOrder_Deterministically()
+    public void ToMermaid_EdgesAddedInOrder_AreEmittedInThatOrder()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("z", "a"));
@@ -216,7 +216,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void NullArguments_Throw()
+    public void ToMermaid_NullArguments_Throw()
     {
         var graph = new DirectedGraph<string, Edge<string>>();
 
@@ -227,7 +227,7 @@ public class MermaidExportTests
     }
 
     [Fact]
-    public void MatrixGraph_ExportsThroughTheSameContract()
+    public void ToMermaid_MatrixGraph_ExportsThroughTheSameContract()
     {
         var graph = new UndirectedAdjacencyMatrixGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
