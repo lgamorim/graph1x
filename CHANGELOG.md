@@ -73,6 +73,14 @@ All notable changes to Graph1x are documented in this file. The format follows
   than the stored ones. The subgraph now holds the source graph's instances,
   still in the order of the selection.
 
+- `GraphMl.ParseDirectedWeighted` and `ParseUndirectedWeighted` read every
+  weight as `0.0`, with no error, for GraphML written by NetworkX, igraph, yEd
+  and most other tools. Those name the attribute in the `<key>` declaration
+  (`attr.name="weight"`) and give it an arbitrary id such as `d0`, while the
+  importer compared `weightKey` with the id only. `weightKey` is now also
+  matched against the `attr.name` of the edge keys; a data element whose key id
+  equals `weightKey` still takes precedence.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

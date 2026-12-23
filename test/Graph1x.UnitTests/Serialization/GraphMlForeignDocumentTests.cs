@@ -1,0 +1,110 @@
+using Graph1x.Serialization;
+
+namespace Graph1x.UnitTests.Serialization;
+
+public class GraphMlForeignDocumentTests
+{
+    private static string WeightedDocument(string edgeDefault, string keyId, string attributeName) => $"""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+          <key id="{keyId}" for="edge" attr.name="{attributeName}" attr.type="double"/>
+          <graph edgedefault="{edgeDefault}">
+            <node id="a"/>
+            <node id="b"/>
+            <edge source="a" target="b"><data key="{keyId}">2.5</data></edge>
+          </graph>
+        </graphml>
+        """;
+
+    [Fact]
+    public void ParseDirectedWeighted_KeyIdDiffersFromAttributeName_ReadsTheWeight()
+    {
+        var xml = WeightedDocument("directed", keyId: "d0", attributeName: "weight");
+
+        var graph = GraphMl.ParseDirectedWeighted(xml);
+
+        Assert.Equal(2.5, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Fact]
+    public void ParseUndirectedWeighted_KeyIdDiffersFromAttributeName_ReadsTheWeight()
+    {
+        var xml = WeightedDocument("undirected", keyId: "d0", attributeName: "weight");
+
+        var graph = GraphMl.ParseUndirectedWeighted(xml);
+
+        Assert.Equal(2.5, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Fact]
+    public void ParseDirectedWeighted_CustomWeightKeyNamesTheAttribute_ReadsTheWeight()
+    {
+        var xml = WeightedDocument("directed", keyId: "d7", attributeName: "cost");
+
+        var graph = GraphMl.ParseDirectedWeighted(xml, weightKey: "cost");
+
+        Assert.Equal(2.5, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Fact]
+    public void ParseDirectedWeighted_KeyIdEqualsWeightKey_StillReadsTheWeight()
+    {
+        var xml = WeightedDocument("directed", keyId: "weight", attributeName: "weight");
+
+        var graph = GraphMl.ParseDirectedWeighted(xml);
+
+        Assert.Equal(2.5, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Fact]
+    public void ParseDirectedWeighted_KeyIdAndAnotherKeysNameBothMatch_PrefersTheKeyId()
+    {
+        const string Xml = """
+            <graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+              <key id="d0" for="edge" attr.name="weight" attr.type="double"/>
+              <key id="weight" for="edge" attr.name="cost" attr.type="double"/>
+              <graph edgedefault="directed">
+                <edge source="a" target="b"><data key="d0">1.5</data><data key="weight">4.5</data></edge>
+              </graph>
+            </graphml>
+            """;
+
+        var graph = GraphMl.ParseDirectedWeighted(Xml);
+
+        Assert.Equal(4.5, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Fact]
+    public void ParseDirectedWeighted_OnlyANodeKeyHasTheName_ReadsNoWeight()
+    {
+        const string Xml = """
+            <graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+              <key id="d0" for="node" attr.name="weight" attr.type="double"/>
+              <graph edgedefault="directed">
+                <edge source="a" target="b"><data key="d0">1.5</data></edge>
+              </graph>
+            </graphml>
+            """;
+
+        var graph = GraphMl.ParseDirectedWeighted(Xml);
+
+        Assert.Equal(0.0, Assert.Single(graph.Edges).Weight);
+    }
+
+    [Fact]
+    public void ParseDirectedWeighted_KeyWithoutAForAttribute_ReadsTheWeight()
+    {
+        const string Xml = """
+            <graphml>
+              <key id="d0" attr.name="weight" attr.type="double"/>
+              <graph edgedefault="directed">
+                <edge source="a" target="b"><data key="d0">1.5</data></edge>
+              </graph>
+            </graphml>
+            """;
+
+        var graph = GraphMl.ParseDirectedWeighted(Xml);
+
+        Assert.Equal(1.5, Assert.Single(graph.Edges).Weight);
+    }
+}

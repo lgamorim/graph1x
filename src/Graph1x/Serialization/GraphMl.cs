@@ -49,31 +49,35 @@ public static class GraphMl
             RequireDirection(xml, directed: false),
             (source, target, _) => new Edge<string>(source, target));
 
-    /// <summary>Parses a directed GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).</summary>
+    /// <summary>Parses a directed GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).
+    /// <paramref name="weightKey"/> is matched against the key id of each data element first, then against the
+    /// <c>attr.name</c> of the document's edge <c>&lt;key&gt;</c> declarations, which is where other tools put the name.</summary>
     /// <param name="xml">The GraphML document text.</param>
-    /// <param name="weightKey">The data key holding edge weights.</param>
+    /// <param name="weightKey">The id, or the declared <c>attr.name</c>, of the data key holding edge weights.</param>
     /// <returns>The imported weighted directed multigraph.</returns>
     /// <exception cref="FormatException">The document is not well-formed GraphML, is undirected, or holds a non-numeric weight.</exception>
     public static DirectedMultigraph<string, WeightedEdge<string, double>> ParseDirectedWeighted(
         string xml,
         string weightKey = GraphMlExtensions.WeightKeyId)
-        => Populate(
+        => PopulateWeighted(
             new DirectedMultigraph<string, WeightedEdge<string, double>>(),
             RequireDirection(xml, directed: true),
-            (source, target, element) => new WeightedEdge<string, double>(source, target, ReadWeight(element, weightKey)));
+            weightKey);
 
-    /// <summary>Parses an undirected GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).</summary>
+    /// <summary>Parses an undirected GraphML document, reading edge weights from <paramref name="weightKey"/> data elements (0 when absent).
+    /// <paramref name="weightKey"/> is matched against the key id of each data element first, then against the
+    /// <c>attr.name</c> of the document's edge <c>&lt;key&gt;</c> declarations, which is where other tools put the name.</summary>
     /// <param name="xml">The GraphML document text.</param>
-    /// <param name="weightKey">The data key holding edge weights.</param>
+    /// <param name="weightKey">The id, or the declared <c>attr.name</c>, of the data key holding edge weights.</param>
     /// <returns>The imported weighted undirected multigraph.</returns>
     /// <exception cref="FormatException">The document is not well-formed GraphML, is directed, or holds a non-numeric weight.</exception>
     public static UndirectedMultigraph<string, WeightedEdge<string, double>> ParseUndirectedWeighted(
         string xml,
         string weightKey = GraphMlExtensions.WeightKeyId)
-        => Populate(
+        => PopulateWeighted(
             new UndirectedMultigraph<string, WeightedEdge<string, double>>(),
             RequireDirection(xml, directed: false),
-            (source, target, element) => new WeightedEdge<string, double>(source, target, ReadWeight(element, weightKey)));
+            weightKey);
 
     /// <summary>
     /// Parses a GraphML document into structure plus attributes: data
@@ -279,10 +283,46 @@ public static class GraphMl
         return graph;
     }
 
-    private static double ReadWeight(XElement edgeElement, string weightKey)
+    private static TGraph PopulateWeighted<TGraph>(TGraph graph, XElement graphElement, string weightKey)
+        where TGraph : IMutableGraph<string, WeightedEdge<string, double>>
     {
-        var data = edgeElement.Elements()
-            .FirstOrDefault(e => e.Name.LocalName == "data" && e.Attribute("key")?.Value == weightKey);
+        var namedKeyIds = EdgeKeyIdsNamed(graphElement, weightKey);
+        return Populate(
+            graph,
+            graphElement,
+            (source, target, element) => new WeightedEdge<string, double>(
+                source, target, ReadWeight(element, weightKey, namedKeyIds)));
+    }
+
+    /// <summary>
+    /// The ids of the edge keys whose <c>attr.name</c> is <paramref name="name"/>.
+    /// GraphML data elements refer to a key by id, and the id is arbitrary:
+    /// most tools write <c>d0</c>, <c>d1</c>, ... and put the meaningful name
+    /// in <c>attr.name</c>.
+    /// </summary>
+    private static HashSet<string> EdgeKeyIdsNamed(XElement graphElement, string name)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var key in graphElement.Parent?.Elements().Where(e => e.Name.LocalName == "key") ?? [])
+        {
+            // A key without a for attribute applies to every element kind.
+            if (key.Attribute("attr.name")?.Value == name
+                && key.Attribute("for")?.Value is null or "edge" or "all"
+                && key.Attribute("id")?.Value is { } id)
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
+    private static double ReadWeight(XElement edgeElement, string weightKey, HashSet<string> namedKeyIds)
+    {
+        // The key id itself wins, as it always has; the declared name is the fallback.
+        var candidates = edgeElement.Elements().Where(e => e.Name.LocalName == "data").ToList();
+        var data = candidates.FirstOrDefault(e => e.Attribute("key")?.Value == weightKey)
+            ?? candidates.FirstOrDefault(e => e.Attribute("key")?.Value is { } keyId && namedKeyIds.Contains(keyId));
         if (data is null)
         {
             return 0.0;
