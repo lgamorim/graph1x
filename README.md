@@ -444,7 +444,7 @@ Pushing a `v*` tag (e.g. `v0.3.0`) runs the release workflow: build, test, pack,
 
 - `src/Graph1x` — the library
 - `test/Graph1x.UnitTests` — xUnit v3 test suite
-- `bench/Graph1x.Benchmarks` — BenchmarkDotNet suite (`dotnet run -c Release --project bench/Graph1x.Benchmarks`; seeded `GraphGenerator` fixtures, `--job Dry` for a smoke run)
+- `bench/Graph1x.Benchmarks` — BenchmarkDotNet suite (`dotnet run -c Release -f net10.0 --project bench/Graph1x.Benchmarks -- --filter "*"`; seeded `GraphGenerator` fixtures; add `--job Dry` for a smoke run, or narrow the filter, e.g. `--filter "*Traversal*"`)
 
 ## Acknowledgments
 

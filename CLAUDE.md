@@ -16,7 +16,7 @@ dotnet build Graph1x.sln
 dotnet test Graph1x.sln
 dotnet test Graph1x.sln --filter "FullyQualifiedName~DijkstraTests"   # single test class
 dotnet pack src/Graph1x/Graph1x.csproj -c Release
-dotnet run -c Release --project bench/Graph1x.Benchmarks -- --job Dry  # smoke-test a benchmark
+dotnet run -c Release -f net10.0 --project bench/Graph1x.Benchmarks -- --job Dry --filter "*Traversal*"  # smoke-test a benchmark class
 ```
 
 - Requires the **.NET 10 SDK**; the library and tests target **net8.0 and net10.0** both, and CI
