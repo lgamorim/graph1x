@@ -186,4 +186,63 @@ public class ParallelAnalysisTests
         Assert.Throws<ArgumentNullException>(() => graph.ClosenessCentrality(default(ParallelOptions)!));
         Assert.Throws<ArgumentNullException>(() => graph.Diameter(default(ParallelOptions)!));
     }
+
+    public static TheoryData<string> WeightedParallelAnalyses
+        => new("Betweenness", "Closeness", "Diameter", "AveragePathLength");
+
+    private static void RunWeighted(
+        string analysis,
+        UndirectedGraph<int, Edge<int>> graph,
+        Func<Edge<int>, int> weight,
+        ParallelOptions options)
+    {
+        switch (analysis)
+        {
+            case "Betweenness":
+                graph.BetweennessCentrality(weight, options);
+                break;
+            case "Closeness":
+                graph.ClosenessCentrality(weight, options);
+                break;
+            case "Diameter":
+                graph.Diameter(weight, options);
+                break;
+            case "AveragePathLength":
+                graph.AveragePathLength(weight, options);
+                break;
+            default:
+                Assert.Fail($"Unknown analysis '{analysis}'.");
+                break;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(WeightedParallelAnalyses))]
+    public void ParallelOverloads_TokenCancelledPartWayThrough_StopBeforeTheWorkIsDone(string analysis)
+    {
+        // A token cancelled before the call is caught by the entry check, whether
+        // or not it ever reaches the parallel loop. Here it is cancelled from the
+        // weight selector, part of the way through the per-source work, with one
+        // worker so that the count is the same on every run.
+        var graph = GraphGenerator.Complete(20);
+        var fullRun = 0;
+        RunWeighted(analysis, graph, _ => { fullRun++; return 1; }, Parallel(degreeOfParallelism: 1));
+
+        using var source = new CancellationTokenSource();
+        var options = new ParallelOptions { CancellationToken = source.Token, MaxDegreeOfParallelism = 1 };
+        var cancelAt = fullRun / 4;
+        var calls = 0;
+        int Weight(Edge<int> edge)
+        {
+            if (++calls == cancelAt)
+            {
+                source.Cancel();
+            }
+
+            return 1;
+        }
+
+        Assert.ThrowsAny<OperationCanceledException>(() => RunWeighted(analysis, graph, Weight, options));
+        Assert.InRange(calls, cancelAt, fullRun / 2);
+    }
 }
