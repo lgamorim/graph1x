@@ -38,6 +38,13 @@ All notable changes to Graph1x are documented in this file. The format follows
   (`double.NaN` was, but not every NaN). Scores too small to square are now
   normalized as well, instead of being returned as they were.
 
+- `FindBridges`, `TwoEdgeConnectedComponents` and `BiconnectedComponents`
+  returned wrong results — no bridges, merged components, every edge listed
+  twice — on a custom `IReadOnlyGraph` whose `AdjacentEdges` yields a different
+  edge value from each endpoint (for example `Edge(a, b)` from `a` and
+  `Edge(b, a)` from `b`), a regression in 1.1.0. The built-in graph types were
+  not affected.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

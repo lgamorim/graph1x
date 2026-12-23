@@ -352,21 +352,39 @@ public static class GraphConnectivityExtensions
                         stack.Push(new CutFrame<TVertex, TEdge>(other, graph.AdjacentEdges(other).GetEnumerator())
                         {
                             HasParent = true,
+                            ParentDiscovery = discovery[frame.Vertex],
                             TreeEdge = edge,
                             EdgeStackBase = edgeStackBase,
                         });
                         continue;
                     }
 
-                    // The tree edge is enumerated again from the child's side.
-                    // Skip that one instance, matched by edge identity rather
-                    // than by endpoint: a parallel twin also leads back to the
-                    // parent, and IReadOnlyGraph promises no cross-endpoint
-                    // ordering, so endpoint matching could skip the twin and
-                    // stack the tree edge twice.
-                    if (frame.HasParent && !frame.SkippedParentEdge && EqualityComparer<TEdge>.Default.Equals(edge, frame.TreeEdge))
+                    // Discovery times are unique, so this identifies the parent.
+                    if (frame.HasParent && otherDiscovery == frame.ParentDiscovery)
                     {
-                        frame.SkippedParentEdge = true;
+                        // The tree edge is enumerated again from the child's side.
+                        // Skip that one instance, matched by edge identity rather
+                        // than by endpoint: a parallel twin also leads back to the
+                        // parent, and IReadOnlyGraph promises no cross-endpoint
+                        // ordering, so endpoint matching could skip the twin and
+                        // stack the tree edge twice.
+                        if (!frame.SkippedParentEdge && EqualityComparer<TEdge>.Default.Equals(edge, frame.TreeEdge))
+                        {
+                            frame.SkippedParentEdge = true;
+                            continue;
+                        }
+
+                        // Any other edge to the parent is a parallel twin, or, on
+                        // a graph that builds a different edge object per endpoint,
+                        // the tree edge itself, unrecognized. Which of the two is
+                        // only known once every incident edge has been seen, so the
+                        // low-link update waits until this frame is popped.
+                        if (frame.EdgesToParent++ == 0)
+                        {
+                            frame.FirstEdgeToParentIndex = edgeStack?.Count ?? 0;
+                        }
+
+                        edgeStack?.Add(edge);
                         continue;
                     }
 
@@ -387,6 +405,22 @@ public static class GraphConnectivityExtensions
                 if (stack.Count > 0)
                 {
                     var parent = stack.Peek();
+                    var backEdgesToParent = frame.EdgesToParent;
+                    if (!frame.SkippedParentEdge && backEdgesToParent > 0)
+                    {
+                        // No incident edge equalled the tree edge, so the first
+                        // edge back to the parent was the tree edge seen from this
+                        // side: it is not a back edge. Its stack slot is still
+                        // valid, because descendants only pop above their own base.
+                        backEdgesToParent--;
+                        edgeStack?.RemoveAt(frame.FirstEdgeToParentIndex);
+                    }
+
+                    if (backEdgesToParent > 0)
+                    {
+                        low[frame.Vertex] = Math.Min(low[frame.Vertex], discovery[parent.Vertex]);
+                    }
+
                     low[parent.Vertex] = Math.Min(low[parent.Vertex], low[frame.Vertex]);
                     if (low[frame.Vertex] > discovery[parent.Vertex])
                     {
@@ -434,9 +468,17 @@ public static class GraphConnectivityExtensions
 
         public bool HasParent { get; init; }
 
+        public int ParentDiscovery { get; init; }
+
         public TEdge? TreeEdge { get; init; }
 
         public bool SkippedParentEdge { get; set; }
+
+        /// <summary>Edges leading back to the parent, not counting the one skipped as the tree edge.</summary>
+        public int EdgesToParent { get; set; }
+
+        /// <summary>Where the first of those edges sits on the edge stack.</summary>
+        public int FirstEdgeToParentIndex { get; set; }
 
         public int ChildCount { get; set; }
 
