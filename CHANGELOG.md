@@ -167,6 +167,15 @@ All notable changes to Graph1x are documented in this file. The format follows
   `ArgumentOutOfRangeException` now names `options`, carries the value, and is
   listed in the method's documentation.
 
+- Documentation that promised more than the code does, with no change in
+  behaviour: two README samples that threw or did not compile when pasted
+  now run as written; the doc comments on `TopologicalSort` (tie order after a
+  removal), `MaximumFlowResult.EdgeFlows` (self-loops are left out),
+  `MinimumCostFlowResult.TotalCost` (negative cycles the source cannot reach
+  are ignored), `ToGraphMl` (throws on characters XML 1.0 cannot represent)
+  and `EnumerateShortestPaths` (which graph changes are detected) say what
+  happens. The package description and tags list the current feature set.
+
 ## [1.1.0] - 2026-10-07
 
 ### Added
