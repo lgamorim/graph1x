@@ -142,10 +142,13 @@ public class CliqueTests
     [Fact]
     public void EnumerateMaximalCliques_IsDeterministic()
     {
+        // Two graphs built the same way, not one graph enumerated twice: the
+        // order must come from the graph's contents, not from the instance.
         var graph = GraphGenerator.BarabasiAlbert(60, 3, seed: 42);
+        var twin = GraphGenerator.BarabasiAlbert(60, 3, seed: 42);
 
         var first = graph.EnumerateMaximalCliques().Select(clique => string.Join(",", clique)).ToList();
-        var second = graph.EnumerateMaximalCliques().Select(clique => string.Join(",", clique)).ToList();
+        var second = twin.EnumerateMaximalCliques().Select(clique => string.Join(",", clique)).ToList();
 
         Assert.NotEmpty(first);
         Assert.Equal(first, second);
@@ -171,7 +174,7 @@ public class CliqueTests
                 clique => clique.Contains(edge.Source) && clique.Contains(edge.Target));
         }
 
-        // And every reported clique is complete and maximal.
+        // And every reported clique is complete, maximal and reported once.
         foreach (var clique in cliques)
         {
             var members = clique.ToList();
@@ -184,17 +187,44 @@ public class CliqueTests
                         || graph.ContainsEdge(members[j], members[i]));
                 }
             }
+
+            // Maximal: no vertex outside the clique is adjacent to all of it.
+            Assert.DoesNotContain(
+                graph.Vertices,
+                outsider => !clique.Contains(outsider) && members.All(member => graph.ContainsEdge(outsider, member)));
         }
+
+        var distinct = cliques.Select(clique => string.Join(",", clique.Order())).Distinct().Count();
+        Assert.Equal(cliques.Count, distinct);
     }
 
     [Fact]
     public void EnumerateMaximalCliques_IsLazy_FirstCliqueWithoutFullEnumeration()
     {
-        var graph = GraphGenerator.BarabasiAlbert(2000, 4, seed: 11);
+        // Twenty groups of three vertices, every vertex adjacent to all those
+        // outside its own group. A maximal clique takes one vertex per group,
+        // so there are 3^20 (about 3.5 billion) of them: an implementation
+        // that collected them before yielding the first would never return.
+        const int Groups = 20;
+        const int GroupSize = 3;
+        var graph = new UndirectedGraph<int, Edge<int>>();
+        for (var first = 0; first < Groups * GroupSize; first++)
+        {
+            for (var second = first + 1; second < Groups * GroupSize; second++)
+            {
+                if (first / GroupSize != second / GroupSize)
+                {
+                    graph.AddEdge(new Edge<int>(first, second));
+                }
+            }
+        }
 
-        var first = graph.EnumerateMaximalCliques().First();
+        var cliques = graph.EnumerateMaximalCliques().Take(5).Select(clique => clique.Order().ToList()).ToList();
 
-        Assert.NotEmpty(first);
+        Assert.Equal(5, cliques.Select(clique => string.Join(",", clique)).Distinct().Count());
+        Assert.All(cliques, clique => Assert.Equal(
+            Enumerable.Range(0, Groups),
+            clique.Select(vertex => vertex / GroupSize)));
     }
 
     [Fact]
