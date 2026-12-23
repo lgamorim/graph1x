@@ -208,8 +208,45 @@ public class CentralityTests
         }
 
         var brandes = graph.BetweennessCentrality();
-        var bruteForce = BruteForceBetweenness(graph);
+        var bruteForce = BruteForceBetweenness(graph, _ => 1, out _);
 
+        foreach (var vertex in graph.Vertices)
+        {
+            Assert.Equal(bruteForce[vertex], brandes[vertex], precision: 9);
+        }
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void BetweennessWeighted_AgreesWithBruteForce_WhenShortestPathsTie(int seed)
+    {
+        // Weights of 1 or 2 on a dense little graph: most pairs have several
+        // shortest paths of equal length but different hop counts, so each
+        // vertex's share depends on counting every tied path.
+        var random = new Random(seed);
+        var graph = new UndirectedGraph<int, WeightedEdge<int, int>>();
+        for (var v = 0; v < 8; v++)
+        {
+            graph.AddVertex(v);
+        }
+
+        for (var i = 0; i < 16; i++)
+        {
+            var a = random.Next(8);
+            var b = random.Next(8);
+            if (a != b)
+            {
+                graph.AddEdge(new WeightedEdge<int, int>(a, b, random.Next(1, 3)));
+            }
+        }
+
+        var brandes = graph.BetweennessCentrality(edge => edge.Weight);
+        var bruteForce = BruteForceBetweenness(graph, edge => edge.Weight, out var tiedPairs);
+
+        Assert.True(tiedPairs >= 3, $"Only {tiedPairs} pairs tie; the fixture no longer tests ties.");
         foreach (var vertex in graph.Vertices)
         {
             Assert.Equal(bruteForce[vertex], brandes[vertex], precision: 9);
@@ -278,9 +315,18 @@ public class CentralityTests
         Assert.Empty(graph.BetweennessCentrality());
     }
 
-    /// <summary>Reference implementation: enumerate every simple path per pair, keep the shortest, count pass-throughs.</summary>
-    private static Dictionary<int, double> BruteForceBetweenness(UndirectedGraph<int, Edge<int>> graph)
+    /// <summary>
+    /// Reference implementation: enumerate every simple path per pair, keep the
+    /// shortest by total length, count pass-throughs. <paramref name="tiedPairs"/>
+    /// is the number of pairs joined by more than one shortest path.
+    /// </summary>
+    private static Dictionary<int, double> BruteForceBetweenness<TEdge>(
+        UndirectedGraph<int, TEdge> graph,
+        Func<TEdge, int> length,
+        out int tiedPairs)
+        where TEdge : IEdge<int>
     {
+        tiedPairs = 0;
         var centrality = graph.Vertices.ToDictionary(v => v, _ => 0.0);
         var vertices = graph.Vertices.ToList();
 
@@ -288,18 +334,23 @@ public class CentralityTests
         {
             foreach (var target in vertices.Where(t => t > source))
             {
-                var paths = new List<List<int>>();
-                EnumeratePaths(graph, source, target, [source], paths);
+                var paths = new List<(List<int> Vertices, int Length)>();
+                EnumeratePaths(graph, length, source, target, [source], 0, paths);
                 if (paths.Count == 0)
                 {
                     continue;
                 }
 
-                var shortest = paths.Min(p => p.Count);
-                var shortestPaths = paths.Where(p => p.Count == shortest).ToList();
+                var shortest = paths.Min(p => p.Length);
+                var shortestPaths = paths.Where(p => p.Length == shortest).ToList();
+                if (shortestPaths.Count > 1)
+                {
+                    tiedPairs++;
+                }
+
                 foreach (var path in shortestPaths)
                 {
-                    foreach (var inner in path.Skip(1).Take(path.Count - 2))
+                    foreach (var inner in path.Vertices.Skip(1).Take(path.Vertices.Count - 2))
                     {
                         centrality[inner] += 1.0 / shortestPaths.Count;
                     }
@@ -310,16 +361,19 @@ public class CentralityTests
         return centrality;
     }
 
-    private static void EnumeratePaths(
-        UndirectedGraph<int, Edge<int>> graph,
+    private static void EnumeratePaths<TEdge>(
+        UndirectedGraph<int, TEdge> graph,
+        Func<TEdge, int> length,
         int current,
         int target,
         List<int> path,
-        List<List<int>> found)
+        int pathLength,
+        List<(List<int> Vertices, int Length)> found)
+        where TEdge : IEdge<int>
     {
         if (current == target)
         {
-            found.Add([.. path]);
+            found.Add(([.. path], pathLength));
             return;
         }
 
@@ -329,7 +383,7 @@ public class CentralityTests
             if (!path.Contains(next))
             {
                 path.Add(next);
-                EnumeratePaths(graph, next, target, path, found);
+                EnumeratePaths(graph, length, next, target, path, pathLength + length(edge), found);
                 path.RemoveAt(path.Count - 1);
             }
         }
