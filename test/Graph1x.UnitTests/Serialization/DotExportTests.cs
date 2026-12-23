@@ -191,4 +191,39 @@ public class DotExportTests
         Assert.Contains("    \"c\\n\\nd\";\n", dot);
         Assert.DoesNotContain('\r', dot);
     }
+
+    [Fact]
+    public void ToDot_VertexLabelSelectorReturningNull_WritesAnEmptyId()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a");
+        var options = new DotExportOptions<string, Edge<string>> { VertexLabel = _ => null! };
+
+        var dot = graph.ToDot(options);
+
+        Assert.Equal("digraph \"G\" {\n    \"\";\n}\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_EdgeLabelSelectorReturningNull_WritesAnEmptyLabel()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddEdge(new Edge<string>("a", "b"));
+        var options = new DotExportOptions<string, Edge<string>> { EdgeLabel = _ => null! };
+
+        var dot = graph.ToDot(options);
+
+        Assert.Contains("    \"a\" -> \"b\" [label=\"\"];\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_NullGraphName_WritesAnEmptyName()
+    {
+        var graph = new UndirectedGraph<string, Edge<string>>();
+        var options = new DotExportOptions<string, Edge<string>> { GraphName = null! };
+
+        var dot = graph.ToDot(options);
+
+        Assert.Equal("graph \"\" {\n}\n", dot);
+    }
 }

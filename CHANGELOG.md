@@ -155,6 +155,10 @@ All notable changes to Graph1x are documented in this file. The format follows
   the vertices `"a\rb"` and `"ab"` were written as the same node. A lone
   carriage return is now written as a line break, like `\n` and `\r\n`.
 
+- `ToDot` threw `NullReferenceException` when a `VertexLabel` or `EdgeLabel`
+  selector returned `null` or `GraphName` was `null`. A `null` is now written
+  as an empty string.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

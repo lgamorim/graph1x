@@ -78,8 +78,11 @@ public static class GraphDotExtensions
         return builder.ToString();
     }
 
-    private static string Quote(string value)
+    private static string Quote(string? value)
     {
+        // A selector written without nullable annotations, or the graph name,
+        // can be null despite its type; that is written as an empty string.
+        value ??= string.Empty;
         var builder = new StringBuilder(value.Length + 2);
         builder.Append('"');
         for (var i = 0; i < value.Length; i++)
