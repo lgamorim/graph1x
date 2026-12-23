@@ -145,7 +145,10 @@ All notable changes to Graph1x are documented in this file. The format follows
 - `PageRank`, `EigenvectorCentrality` and `KatzCentrality` accepted a negative
   or `NaN` `tolerance`. No iteration can change by less than that, so the loop
   always ran to `maxIterations` without saying so. They now throw
-  `ArgumentOutOfRangeException`; a tolerance of zero is still accepted.
+  `ArgumentOutOfRangeException`. A tolerance of zero is still accepted, and
+  now does what it says: the iteration stops as soon as nothing changes. In
+  1.1.0 a zero tolerance also ran to `maxIterations` every time, because the
+  loop stopped only when the change was strictly below the tolerance.
 
 - `DirectedAcyclicGraph.AddEdge(default)` returned `false`, taking an edge
   with no endpoints for a self-loop. It now throws `ArgumentNullException`, as

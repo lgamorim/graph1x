@@ -429,7 +429,7 @@ public static class GraphCentralityExtensions
     /// <param name="graph">The directed graph to rank.</param>
     /// <param name="damping">The damping factor in [0, 1]; 0.85 is the classic choice.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
-    /// <param name="tolerance">The L1 convergence threshold, zero or above; with zero the iteration runs until nothing changes or the cap is reached.</param>
+    /// <param name="tolerance">The L1 convergence threshold, zero or above: the iteration stops once the total change is at or below it. With zero it runs until nothing changes or the cap is reached.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between power iterations.</param>
     /// <returns>PageRank per vertex, summing to 1 (empty for the empty graph).</returns>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -502,7 +502,8 @@ public static class GraphCentralityExtensions
 
             // Swap the two buffers instead of allocating a dictionary per iteration.
             (ranks, next) = (next, ranks);
-            if (change < tolerance)
+            // "At or below", so that a zero tolerance stops at an exact fixed point.
+            if (change <= tolerance)
             {
                 break;
             }
@@ -523,7 +524,7 @@ public static class GraphCentralityExtensions
     /// <typeparam name="TEdge">The edge type.</typeparam>
     /// <param name="graph">The graph to measure.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
-    /// <param name="tolerance">The L1 convergence threshold, zero or above; with zero the iteration runs until nothing changes or the cap is reached.</param>
+    /// <param name="tolerance">The L1 convergence threshold, zero or above: the iteration stops once the total change is at or below it. With zero it runs until nothing changes or the cap is reached.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between power iterations.</param>
     /// <returns>Eigenvector centrality per vertex, L2-normalized (empty for the empty graph).</returns>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -579,7 +580,8 @@ public static class GraphCentralityExtensions
             }
 
             (scores, next) = (next, scores);
-            if (change < tolerance)
+            // "At or below", so that a zero tolerance stops at an exact fixed point.
+            if (change <= tolerance)
             {
                 break;
             }
@@ -604,7 +606,7 @@ public static class GraphCentralityExtensions
     /// <param name="alpha">The attenuation factor, finite and above 0; 0.1 is the classic choice.</param>
     /// <param name="beta">The base score every vertex starts from; finite.</param>
     /// <param name="maxIterations">The iteration cap, at least 1.</param>
-    /// <param name="tolerance">The L1 convergence threshold, zero or above; with zero the iteration runs until nothing changes or the cap is reached.</param>
+    /// <param name="tolerance">The L1 convergence threshold, zero or above: the iteration stops once the total change is at or below it. With zero it runs until nothing changes or the cap is reached.</param>
     /// <param name="cancellationToken">Cancels the computation cooperatively between iterations.</param>
     /// <returns>Katz centrality per vertex, L2-normalized (empty for the empty graph).</returns>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -673,7 +675,8 @@ public static class GraphCentralityExtensions
             }
 
             (scores, next) = (next, scores);
-            if (change < tolerance)
+            // "At or below", so that a zero tolerance stops at an exact fixed point.
+            if (change <= tolerance)
             {
                 break;
             }
@@ -685,7 +688,7 @@ public static class GraphCentralityExtensions
 
     /// <summary>
     /// Rejects a convergence threshold that the change between two iterations can
-    /// never fall below: a negative one, or NaN. With such a value the loop would
+    /// never reach: a negative one, or NaN. With such a value the loop would
     /// always run to its cap without saying so.
     /// </summary>
     private static void ThrowIfToleranceCannotBeMet(double tolerance)

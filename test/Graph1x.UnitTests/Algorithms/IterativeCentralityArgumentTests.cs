@@ -66,4 +66,56 @@ public class IterativeCentralityArgumentTests
 
         Assert.All(ranks.Values, rank => Assert.Equal(1.0 / 3.0, rank, 9));
     }
+
+    // A zero tolerance asks for an exact fixed point. On a three-vertex cycle
+    // every one of these iterations reaches one well inside 60 rounds, so a
+    // run capped at 600 must do no more work than a run capped at 60. The
+    // work is counted through the vertex comparer, which every dictionary
+    // lookup in an iteration calls.
+    private static int LookupsFor(Action<DirectedGraph<int, Edge<int>>> run)
+    {
+        var probe = new OperationProbe();
+        var graph = new DirectedGraph<int, Edge<int>>(new ProbingComparer(probe));
+        graph.AddEdge(new Edge<int>(0, 1));
+        graph.AddEdge(new Edge<int>(1, 2));
+        graph.AddEdge(new Edge<int>(2, 0));
+        var built = probe.Count;
+
+        run(graph);
+
+        return probe.Count - built;
+    }
+
+    [Fact]
+    public void PageRank_ZeroToleranceOnceTheRanksStopChanging_StopsBeforeTheIterationCap()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        var shortCap = LookupsFor(graph => graph.PageRank(0.85, 60, 0.0, token));
+        var longCap = LookupsFor(graph => graph.PageRank(0.85, 600, 0.0, token));
+
+        Assert.Equal(shortCap, longCap);
+    }
+
+    [Fact]
+    public void EigenvectorCentrality_ZeroToleranceOnceTheScoresStopChanging_StopsBeforeTheIterationCap()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        var shortCap = LookupsFor(graph => graph.EigenvectorCentrality(60, 0.0, token));
+        var longCap = LookupsFor(graph => graph.EigenvectorCentrality(600, 0.0, token));
+
+        Assert.Equal(shortCap, longCap);
+    }
+
+    [Fact]
+    public void KatzCentrality_ZeroToleranceOnceTheScoresStopChanging_StopsBeforeTheIterationCap()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        var shortCap = LookupsFor(graph => graph.KatzCentrality(0.1, 1.0, 60, 0.0, token));
+        var longCap = LookupsFor(graph => graph.KatzCentrality(0.1, 1.0, 600, 0.0, token));
+
+        Assert.Equal(shortCap, longCap);
+    }
 }
