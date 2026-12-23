@@ -167,7 +167,7 @@ All notable changes to Graph1x are documented in this file. The format follows
   `ArgumentOutOfRangeException` now names `options`, carries the value, and is
   listed in the method's documentation.
 
-## [1.1.0] - 2026-09-07
+## [1.1.0] - 2026-10-07
 
 ### Added
 
@@ -204,7 +204,7 @@ All notable changes to Graph1x are documented in this file. The format follows
   iterative low-link DFS that already produced bridges and articulation
   points, so all four views agree by construction.
 
-## [1.0.1] - 2026-07-15
+## [1.0.1] - 2026-07-17
 
 Correctness and packaging fixes found after the 1.0.0 release. No API changes,
 but weighted `BetweennessCentrality` now rejects input it previously accepted —
@@ -235,7 +235,7 @@ see below.
 - Both READMEs gained CI and coverage badges and a "How this was built"
   disclosure; CI now publishes coverage to Codecov.
 
-## [1.0.0] - 2026-07-07
+## [1.0.0] - 2026-07-13
 
 First stable release. The public API is identical to 1.0.0-rc.1 (and to the
 surface shipped in 0.7.0): zero API delta through the release candidate.
@@ -246,7 +246,7 @@ fixes in patch versions. The API surface is analyzer-locked
 (Microsoft.CodeAnalysis.PublicApiAnalyzers), so any accidental change is a
 build error.
 
-## [1.0.0-rc.1] - 2026-07-06
+## [1.0.0-rc.1] - 2026-07-07
 
 Release candidate for 1.0.0. The public API surface shipped in 0.7.0 is
 frozen: no API changes between this candidate and 1.0.0.
@@ -345,12 +345,6 @@ frozen: no API changes between this candidate and 1.0.0.
 
 ## [0.5.0] - 2026-07-05
 
-### Changed
-
-- Dev dependencies refreshed to latest: coverlet.collector 10.0.1,
-  Microsoft.NET.Test.Sdk 18.7.0, xunit.runner.visualstudio 3.1.5,
-  BenchmarkDotNet 0.15.8. The library itself keeps zero package references.
-
 ### Added
 
 - DocFX documentation site (API reference generated from the XML docs)
@@ -371,6 +365,11 @@ frozen: no API changes between this candidate and 1.0.0.
 
 ### Changed
 
+- Dev dependencies refreshed to latest: coverlet.collector 10.0.1,
+  Microsoft.NET.Test.Sdk 18.7.0, xunit.runner.visualstudio 3.1.5,
+  BenchmarkDotNet 0.15.8. The library itself keeps zero runtime package
+  references; the PublicApiAnalyzers reference added in this release is
+  build-only.
 - `PageRank` is now a single method with four optional parameters (the token
   overload merged in), per the Roslyn optional-parameter API guideline; all
   existing call shapes still compile.
