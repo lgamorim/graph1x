@@ -6,6 +6,14 @@ All notable changes to Graph1x are documented in this file. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `DinicMaximumFlow` threw `ArgumentOutOfRangeException` on some floating-point
+  capacities. When rounding left the bottleneck arc of an augmenting path a
+  sliver short of saturated, the retreat step found no saturated arc and
+  removed a range starting at index -1. It now retreats to the bottleneck arc
+  and pushes the remainder. Integer capacities were never affected.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

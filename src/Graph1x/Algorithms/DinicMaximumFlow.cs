@@ -111,9 +111,15 @@ public sealed class DinicMaximumFlow<TVertex, TEdge, TWeight> : IMaximumFlowAlgo
             if (current == sink)
             {
                 var bottleneck = network.Residual(path[0]);
+                var bottleneckIndex = 0;
                 for (var i = 1; i < path.Count; i++)
                 {
-                    bottleneck = TWeight.Min(bottleneck, network.Residual(path[i]));
+                    var residual = network.Residual(path[i]);
+                    if (residual < bottleneck)
+                    {
+                        bottleneck = residual;
+                        bottleneckIndex = i;
+                    }
                 }
 
                 foreach (var arc in path)
@@ -124,7 +130,15 @@ public sealed class DinicMaximumFlow<TVertex, TEdge, TWeight> : IMaximumFlowAlgo
                 total += bottleneck;
 
                 // Retreat to the tail of the first saturated arc on the path.
+                // Floating-point rounding can leave the bottleneck arc a sliver
+                // short of saturated, so that no arc qualifies; retreat to it
+                // anyway and let the search push the remainder.
                 var truncateAt = path.FindIndex(arc => network.Residual(arc) <= TWeight.Zero);
+                if (truncateAt < 0)
+                {
+                    truncateAt = bottleneckIndex;
+                }
+
                 path.RemoveRange(truncateAt, path.Count - truncateAt);
                 current = path.Count > 0 ? network.Head(path[^1]) : source;
                 continue;
