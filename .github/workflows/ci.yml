@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [master]
 
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     name: ${{ matrix.os }}
@@ -37,12 +41,26 @@ jobs:
           --collect:"XPlat Code Coverage"
           --results-directory ./coverage
 
+      - name: Check a coverage report was produced
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          reports=$(find ./coverage -name 'coverage.cobertura.xml' -size +0 | wc -l)
+          echo "Coverage reports found: $reports"
+          if [ "$reports" -eq 0 ]; then
+            echo "::error::The test run produced no coverage report to upload."
+            exit 1
+          fi
+
+      # Pinned to a commit: the action receives CODECOV_TOKEN, and a tag can
+      # be moved to different code.
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest'
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
         with:
           directory: ./coverage
-          fail_ci_if_error: false
+          # A failed upload fails the run where the token is available (pushes
+          # to this repository). Pull requests from forks have no token.
+          fail_ci_if_error: ${{ github.event_name == 'push' }}
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
