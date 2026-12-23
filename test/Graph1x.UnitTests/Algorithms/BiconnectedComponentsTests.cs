@@ -184,8 +184,12 @@ public class BiconnectedComponentsTests
 
         var components = graph.BiconnectedComponents();
 
-        var assigned = components.Sum(component => component.Count);
-        var nonLoopEdges = graph.Edges.Count(edge => edge.Source != edge.Target);
+        // The edges themselves, not just how many: a result that lists one edge
+        // twice and drops another has the right count.
+        var assigned = components.SelectMany(component => component)
+            .Select(edge => (edge.Source, edge.Target)).Order();
+        var nonLoopEdges = graph.Edges.Where(edge => edge.Source != edge.Target)
+            .Select(edge => (edge.Source, edge.Target)).Order();
         Assert.Equal(nonLoopEdges, assigned);
     }
 
