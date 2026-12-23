@@ -119,6 +119,11 @@ public static class GraphJson
                 var target = RequiredString(edge, "target", "edge");
                 graph.AddEdge(new Edge<string>(source, target));
                 edgeData.Add(ReadScalarProperties(edge, "source", "target"));
+
+                // An edge may name a vertex that has no node entry. It is in the
+                // graph all the same, so it gets vertex data too, if empty.
+                vertexData.TryAdd(source, new Dictionary<string, object>());
+                vertexData.TryAdd(target, new Dictionary<string, object>());
             }
         }
 

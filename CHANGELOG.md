@@ -85,6 +85,11 @@ All notable changes to Graph1x are documented in this file. The format follows
   as `True` / `False`, as NetworkX writes them, or with surrounding whitespace.
   Boolean values are now trimmed and compared case-insensitively.
 
+- `GraphJson.ParseDocument` and `GraphMl.ParseDocument` left vertices that
+  appear only as edge endpoints out of `VertexData`, so indexing it with a
+  vertex of the parsed graph could throw `KeyNotFoundException`. Every vertex
+  of the graph now has an entry, empty when the document gave it no data.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

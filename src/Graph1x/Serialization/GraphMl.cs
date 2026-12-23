@@ -118,6 +118,12 @@ public static class GraphMl
                         ?? throw new FormatException("An <edge> element is missing the required target attribute.");
                     graph.AddEdge(new Edge<string>(source, target));
                     edgeData.Add(ReadDataElements(element, keys));
+
+                    // An edge may name a vertex that has no <node> element, or
+                    // whose <node> comes later and then replaces this entry. It
+                    // is in the graph all the same, so it gets vertex data too.
+                    vertexData.TryAdd(source, new Dictionary<string, object>());
+                    vertexData.TryAdd(target, new Dictionary<string, object>());
                     break;
 
                 default:
