@@ -11,7 +11,8 @@ namespace Graph1x.Serialization;
 /// asserted, diffed, and cached. Mermaid node identifiers cannot be arbitrary
 /// strings, so nodes get synthetic identifiers (<c>v0</c>, <c>v1</c>, … in
 /// insertion order) with the display label attached at declaration; labels
-/// are escaped, so arbitrary vertex strings are safe.
+/// are escaped, so arbitrary vertex strings are safe and are shown as text,
+/// never read as Mermaid syntax or as markup.
 /// </summary>
 public static class GraphMermaidExtensions
 {
@@ -138,6 +139,22 @@ public static class GraphMermaidExtensions
                     break;
                 case ':' when escapeColons:
                     builder.Append("#58;");
+                    break;
+                case '<':
+                    // Mermaid renders labels as HTML, so the characters that
+                    // are markup there must be entities to show as text.
+                    builder.Append("#lt;");
+                    break;
+                case '>':
+                    builder.Append("#gt;");
+                    break;
+                case '&':
+                    builder.Append("#amp;");
+                    break;
+                case '%' when i + 1 < value.Length && value[i + 1] == '%':
+                    // "%%" starts a Mermaid comment or directive wherever it
+                    // appears in the document, so no two reach it side by side.
+                    builder.Append("#37;");
                     break;
                 default:
                     builder.Append(character);

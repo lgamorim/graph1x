@@ -118,6 +118,13 @@ All notable changes to Graph1x are documented in this file. The format follows
   `null` gives an empty label instead of a `NullReferenceException`. Checked
   against Mermaid 11.17.2.
 
+- `ToMermaid` wrote `<`, `>`, `&` and `%%` in labels as they were, although
+  Mermaid renders labels as HTML and reads `%%` as the start of a comment or
+  directive anywhere in a diagram. `List<int>` showed as `List`, and label text
+  could be taken for markup or for a directive instead of being displayed.
+  These characters are now written as entities, so every label is shown as
+  text. A single `%` is unchanged. Checked against Mermaid 11.17.2.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

@@ -180,4 +180,62 @@ public partial class MermaidLabelEscapingTests
 
         Assert.Contains("v0[\" \"]\n", mermaid);
     }
+
+    [Theory]
+    [InlineData("List<int>", "List#lt;int#gt;")]
+    [InlineData("R&D", "R#amp;D")]
+    [InlineData("a &lt; b", "a #amp;lt; b")]
+    [InlineData("<b>bold</b>", "#lt;b#gt;bold#lt;/b#gt;")]
+    public void ToMermaid_MarkupCharactersInAVertexLabel_AreWrittenAsEntities(string label, string expected)
+    {
+        var graph = SingleEdge(source: label);
+
+        var mermaid = graph.ToMermaid();
+
+        Assert.Contains($"v0[\"{expected}\"]", mermaid);
+    }
+
+    [Fact]
+    public void ToMermaid_MarkupCharactersInAnEdgeLabel_AreWrittenAsEntities()
+    {
+        var graph = SingleEdge();
+
+        var mermaid = graph.ToMermaid(new MermaidExportOptions<string, Edge<string>> { EdgeLabel = _ => "a < b & c" });
+
+        Assert.Contains("|\"a #lt; b #amp; c\"|", mermaid);
+    }
+
+    [Fact]
+    public void ToMermaid_LineBreakNextToMarkupCharacters_IsStillABreakElement()
+    {
+        var graph = SingleEdge(source: "a<b\nc");
+
+        var mermaid = graph.ToMermaid();
+
+        Assert.Contains("v0[\"a#lt;b<br/>c\"]", mermaid);
+    }
+
+    [Theory]
+    [InlineData("%%{init}%%", "#37;%{init}#37;%")]
+    [InlineData("%%{x", "#37;%{x")]
+    [InlineData("%%%", "#37;#37;%")]
+    public void ToMermaid_RepeatedPercentSigns_NeverReachTheOutputSideBySide(string label, string expected)
+    {
+        var graph = SingleEdge(source: label);
+
+        var mermaid = graph.ToMermaid();
+
+        Assert.Contains($"v0[\"{expected}\"]", mermaid);
+        Assert.DoesNotContain("%%", mermaid);
+    }
+
+    [Fact]
+    public void ToMermaid_SinglePercentSign_IsLeftAsItIs()
+    {
+        var graph = SingleEdge(source: "100% of 50%");
+
+        var mermaid = graph.ToMermaid();
+
+        Assert.Contains("v0[\"100% of 50%\"]", mermaid);
+    }
 }
