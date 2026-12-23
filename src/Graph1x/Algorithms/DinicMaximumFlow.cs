@@ -122,6 +122,7 @@ public sealed class DinicMaximumFlow<TVertex, TEdge, TWeight> : IMaximumFlowAlgo
                     }
                 }
 
+                ResidualNetwork<TVertex, TEdge, TWeight>.ThrowIfUnbounded(bottleneck);
                 foreach (var arc in path)
                 {
                     network.Push(arc, bottleneck);

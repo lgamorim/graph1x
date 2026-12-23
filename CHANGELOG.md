@@ -14,6 +14,14 @@ All notable changes to Graph1x are documented in this file. The format follows
   removed a range starting at index -1. It now retreats to the bottleneck arc
   and pushes the remainder. Integer capacities were never affected.
 
+- Maximum flow never returned (`MaximumFlow`, `EdmondsKarpMaximumFlow`,
+  `MinCostMaximumFlow`) or failed on an internal index error (`DinicMaximumFlow`)
+  when a capacity was `NaN` or a source-to-sink path had infinite capacity on
+  every edge. A `NaN` capacity is now rejected with `NegativeWeightException`,
+  like a negative one, wherever the edge sits in the network; an unbounded flow
+  throws `InvalidOperationException`. Infinite capacities behind a finite
+  bottleneck keep working.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

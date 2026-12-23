@@ -22,7 +22,8 @@ public interface IMaximumFlowAlgorithm<TVertex, TEdge, TWeight>
     /// <param name="sink">The vertex the flow drains into.</param>
     /// <returns>The flow value, per-edge flows, and a minimum cut.</returns>
     /// <exception cref="ArgumentException">Either endpoint is missing, or source equals sink.</exception>
-    /// <exception cref="NegativeWeightException">An edge has negative capacity.</exception>
+    /// <exception cref="NegativeWeightException">An edge has negative or NaN capacity.</exception>
+    /// <exception cref="InvalidOperationException">The flow is unbounded: a source-to-sink path has infinite capacity on every edge.</exception>
     MaximumFlowResult<TVertex, TEdge, TWeight> FindMaximumFlow(
         IDirectedGraph<TVertex, TEdge> graph,
         TVertex source,

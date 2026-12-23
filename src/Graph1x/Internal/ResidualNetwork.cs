@@ -75,10 +75,13 @@ internal sealed class ResidualNetwork<TVertex, TEdge, TWeight>
         foreach (var edge in graph.Edges)
         {
             var capacity = capacitySelector(edge);
-            if (capacity < TWeight.Zero)
+            // Written as a negated >= so that NaN, which compares false to
+            // everything, is rejected along with negative capacities: a NaN
+            // residual never looks exhausted and the search would not end.
+            if (!(capacity >= TWeight.Zero))
             {
                 throw new NegativeWeightException(
-                    $"Edge '{edge}' has negative capacity {capacity}; flow networks require non-negative capacities.");
+                    $"Edge '{edge}' has capacity {capacity}; flow networks require non-negative capacities.");
             }
 
             if (_comparer.Equals(edge.Source, edge.Target))
@@ -157,6 +160,8 @@ internal sealed class ResidualNetwork<TVertex, TEdge, TWeight>
             bottleneck = TWeight.Min(bottleneck, Residual(parentArc[v]));
         }
 
+        ThrowIfUnbounded(bottleneck);
+
         for (var v = sink; v != source; v = _arcHead[parentArc[v] ^ 1])
         {
             Push(parentArc[v], bottleneck);
@@ -166,6 +171,20 @@ internal sealed class ResidualNetwork<TVertex, TEdge, TWeight>
     }
 
     /// <summary>BFS over positive-residual arcs, marking the source side of the minimum cut.</summary>
+    /// <summary>
+    /// Rejects an augmentation along a path whose every arc has infinite
+    /// capacity. Pushing infinity would turn the residuals into NaN, which
+    /// never look exhausted, so the same path would be found forever.
+    /// </summary>
+    internal static void ThrowIfUnbounded(TWeight bottleneck)
+    {
+        if (TWeight.IsInfinity(bottleneck))
+        {
+            throw new InvalidOperationException(
+                "The maximum flow is unbounded: a path from the source to the sink has infinite capacity on every edge.");
+        }
+    }
+
     internal bool[] ResidualReachableFrom(int source)
     {
         var reachable = new bool[_vertices.Length];
