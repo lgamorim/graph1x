@@ -164,4 +164,31 @@ public class DotExportTests
 
         Assert.Contains("\"a\" -- \"b\";", graph.ToDot());
     }
+
+    [Fact]
+    public void ToDot_LoneCarriageReturn_IsKeptAsALineBreak()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a\rb");
+        graph.AddVertex("ab");
+
+        var dot = graph.ToDot();
+
+        Assert.Contains("    \"a\\nb\";\n", dot);
+        Assert.Contains("    \"ab\";\n", dot);
+    }
+
+    [Fact]
+    public void ToDot_CarriageReturnLineFeed_IsOneLineBreak()
+    {
+        var graph = new DirectedGraph<string, Edge<string>>();
+        graph.AddVertex("a\r\nb");
+        graph.AddVertex("c\r\rd");
+
+        var dot = graph.ToDot();
+
+        Assert.Contains("    \"a\\nb\";\n", dot);
+        Assert.Contains("    \"c\\n\\nd\";\n", dot);
+        Assert.DoesNotContain('\r', dot);
+    }
 }

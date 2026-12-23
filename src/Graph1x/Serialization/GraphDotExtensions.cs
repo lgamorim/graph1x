@@ -82,8 +82,9 @@ public static class GraphDotExtensions
     {
         var builder = new StringBuilder(value.Length + 2);
         builder.Append('"');
-        foreach (var character in value)
+        for (var i = 0; i < value.Length; i++)
         {
+            var character = value[i];
             switch (character)
             {
                 case '"':
@@ -96,7 +97,15 @@ public static class GraphDotExtensions
                     builder.Append("\\n");
                     break;
                 case '\r':
-                    break; // normalize CRLF to the escaped \n emitted above
+                    // CRLF is one line break, written by the \n that follows. A
+                    // carriage return on its own is a line break too: dropping it
+                    // would merge "a\rb" with "ab".
+                    if (i + 1 == value.Length || value[i + 1] != '\n')
+                    {
+                        builder.Append("\\n");
+                    }
+
+                    break;
                 default:
                     builder.Append(character);
                     break;

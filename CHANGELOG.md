@@ -151,6 +151,10 @@ All notable changes to Graph1x are documented in this file. The format follows
   with no endpoints for a self-loop. It now throws `ArgumentNullException`, as
   every other graph type does.
 
+- `ToDot` deleted a carriage return that was not followed by a line feed, so
+  the vertices `"a\rb"` and `"ab"` were written as the same node. A lone
+  carriage return is now written as a line break, like `\n` and `\r\n`.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
