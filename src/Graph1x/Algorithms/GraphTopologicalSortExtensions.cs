@@ -9,8 +9,11 @@ public static class GraphTopologicalSortExtensions
 {
     /// <summary>
     /// Computes a topological order of the graph: every edge's source appears
-    /// before its target. Ties are broken by vertex insertion order (FIFO), so
-    /// the result is deterministic for a given construction sequence.
+    /// before its target. Ties are broken by the order in which the graph
+    /// enumerates its vertices (FIFO), so the result is deterministic for a
+    /// given construction sequence. That is insertion order for a graph that
+    /// has only been added to; after a vertex is removed, a vertex added later
+    /// can be enumerated in its place.
     /// </summary>
     /// <typeparam name="TVertex">The vertex type.</typeparam>
     /// <typeparam name="TEdge">The edge type.</typeparam>

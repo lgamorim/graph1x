@@ -8,8 +8,9 @@ namespace Graph1x.Serialization;
 /// Exports graphs to GraphML (http://graphml.graphdrawing.org). Vertices are
 /// declared first (isolated ones included) and edges follow in the graph's
 /// enumeration order (grouped by source vertex); XML escaping is handled by
-/// the writer, so arbitrary vertex strings are safe. Weights are written with
-/// the invariant culture.
+/// the writer, so markup characters in vertex strings are safe. A character
+/// that XML 1.0 cannot represent at all, such as U+0001, makes the export
+/// throw. Weights are written with the invariant culture.
 /// </summary>
 public static class GraphMlExtensions
 {
@@ -33,6 +34,7 @@ public static class GraphMlExtensions
     /// <param name="options">Rendering options.</param>
     /// <returns>The GraphML document text; <c>edgedefault</c> follows <see cref="IReadOnlyGraph{TVertex, TEdge}.IsDirected"/>.</returns>
     /// <exception cref="ArgumentNullException">Either argument is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">A vertex id or attribute value holds a character that XML 1.0 cannot represent.</exception>
     public static string ToGraphMl<TVertex, TEdge>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
         GraphMlExportOptions<TVertex, TEdge> options)

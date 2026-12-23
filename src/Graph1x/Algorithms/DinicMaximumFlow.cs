@@ -9,7 +9,9 @@ namespace Graph1x.Algorithms;
 /// by a blocking flow found with cursor-guided depth-first walks. O(V²·E) in
 /// general and substantially faster than Edmonds-Karp on large or dense
 /// networks (O(E·√V) on unit-capacity graphs); interchangeable with it behind
-/// <see cref="IMaximumFlowAlgorithm{TVertex, TEdge, TWeight}"/>.
+/// <see cref="IMaximumFlowAlgorithm{TVertex, TEdge, TWeight}"/>. Parallel
+/// edges are separate arcs, each with its own flow; self-loops carry no flow
+/// and are left out of the result.
 /// </summary>
 /// <typeparam name="TVertex">The vertex type.</typeparam>
 /// <typeparam name="TEdge">The edge type.</typeparam>

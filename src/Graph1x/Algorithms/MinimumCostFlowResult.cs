@@ -41,8 +41,11 @@ public sealed class MinimumCostFlowResult<TVertex, TEdge, TWeight>
 
     /// <summary>
     /// Gets the total cost of the flow: the sum over all edges of the edge's
-    /// flow times its cost — the minimum achievable for any flow of
-    /// <see cref="FlowValue"/>.
+    /// flow times its cost. It is the minimum for a flow of
+    /// <see cref="FlowValue"/> that uses only edges the source can reach and
+    /// no self-loop. A negative-cost cycle the source cannot reach, or a
+    /// negative-cost self-loop, could lower the cost further by circulating
+    /// flow; such a cycle is ignored, not reported.
     /// </summary>
     public TWeight TotalCost { get; }
 

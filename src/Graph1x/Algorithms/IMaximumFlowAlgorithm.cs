@@ -6,7 +6,9 @@ namespace Graph1x.Algorithms;
 /// <summary>
 /// A maximum-flow strategy for directed graphs with non-negative edge
 /// capacities. Implementations compute the maximum flow from a source to a
-/// sink together with a certifying minimum cut.
+/// sink together with a certifying minimum cut. The built-in implementations
+/// treat parallel edges as separate arcs and leave self-loops, which can
+/// carry no flow, out of the result.
 /// </summary>
 /// <typeparam name="TVertex">The vertex type.</typeparam>
 /// <typeparam name="TEdge">The edge type.</typeparam>

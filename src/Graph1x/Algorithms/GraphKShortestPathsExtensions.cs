@@ -31,7 +31,11 @@ public static class GraphKShortestPathsExtensions
     /// <returns>The simple paths, cheapest first.</returns>
     /// <exception cref="ArgumentException">Either endpoint is not in the graph.</exception>
     /// <exception cref="NegativeWeightException">An edge with negative weight is encountered during enumeration.</exception>
-    /// <exception cref="InvalidOperationException">The graph lost an edge of an already-yielded path between enumeration steps.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The graph lost an edge of the most recently yielded path between enumeration steps. This is the
+    /// only change that is detected: do not modify the graph while enumerating, because a path queued
+    /// before the change can still be yielded with its old distance.
+    /// </exception>
     public static IEnumerable<ShortestPathResult<TVertex, TWeight>> EnumerateShortestPaths<TVertex, TEdge, TWeight>(
         this IReadOnlyGraph<TVertex, TEdge> graph,
         TVertex source,
@@ -62,7 +66,11 @@ public static class GraphKShortestPathsExtensions
     /// <returns>The simple paths, cheapest first.</returns>
     /// <exception cref="ArgumentException">Either endpoint is not in the graph.</exception>
     /// <exception cref="NegativeWeightException">An edge with negative weight is encountered during enumeration.</exception>
-    /// <exception cref="InvalidOperationException">The graph lost an edge of an already-yielded path between enumeration steps.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The graph lost an edge of the most recently yielded path between enumeration steps. This is the
+    /// only change that is detected: do not modify the graph while enumerating, because a path queued
+    /// before the change can still be yielded with its old distance.
+    /// </exception>
     public static IEnumerable<ShortestPathResult<TVertex, TWeight>> EnumerateShortestPaths<TVertex, TWeight>(
         this IReadOnlyGraph<TVertex, WeightedEdge<TVertex, TWeight>> graph,
         TVertex source,
