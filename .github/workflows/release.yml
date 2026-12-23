@@ -57,6 +57,12 @@ jobs:
           awk -v ver="$version" 'index($0, "## [" ver "]") == 1 {flag=1; next} /^## \[/ {flag=0} flag' CHANGELOG.md > release-notes.md
           echo "Notes for $version:"
           cat release-notes.md
+          # No section for this version leaves the file empty; publishing then
+          # would create a release with a blank body.
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no notes under a '## [$version]' heading."
+            exit 1
+          fi
 
       - name: Push to NuGet.org
         if: github.event_name == 'push' && github.ref_type == 'tag'
