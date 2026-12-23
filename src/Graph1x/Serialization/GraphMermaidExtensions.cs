@@ -53,7 +53,20 @@ public static class GraphMermaidExtensions
             var id = "v" + ids.Count.ToString(CultureInfo.InvariantCulture);
             ids[vertex] = id;
             builder.Append("    ").Append(id).Append("[\"");
-            AppendEscaped(builder, vertexLabel(vertex));
+
+            // A selector can return null despite its signature. Mermaid rejects
+            // an empty quoted label, so an empty one is written as a space,
+            // which it draws as a node without text.
+            var label = vertexLabel(vertex);
+            if (string.IsNullOrEmpty(label))
+            {
+                builder.Append(' ');
+            }
+            else
+            {
+                AppendEscaped(builder, label);
+            }
+
             builder.Append("\"]\n");
         }
 
@@ -61,10 +74,11 @@ public static class GraphMermaidExtensions
         {
             builder.Append("    ").Append(ids[edge.Source]).Append(' ').Append(edgeOperator);
 
-            if (options.EdgeLabel is not null)
+            // An empty edge label is a plain arrow: Mermaid rejects |""|.
+            if (options.EdgeLabel?.Invoke(edge) is { Length: > 0 } edgeLabel)
             {
                 builder.Append("|\"");
-                AppendEscaped(builder, options.EdgeLabel(edge));
+                AppendEscaped(builder, edgeLabel);
                 builder.Append("\"|");
             }
 
@@ -85,8 +99,16 @@ public static class GraphMermaidExtensions
 
     private static void AppendEscaped(StringBuilder builder, string value)
     {
-        foreach (var character in value)
+        // Before it decodes entities, Mermaid drops the last ';' of any line
+        // that looks like a style or classDef statement ("style...:...#...;"),
+        // which would cut an entity escape in half. Such a line needs a colon,
+        // so in a label that could be taken for one the colons become entities.
+        var escapeColons = value.Contains("style", StringComparison.Ordinal)
+            || value.Contains("classDef", StringComparison.Ordinal);
+
+        for (var i = 0; i < value.Length; i++)
         {
+            var character = value[i];
             switch (character)
             {
                 case '#':
@@ -102,7 +124,21 @@ public static class GraphMermaidExtensions
                     builder.Append("<br/>");
                     break;
                 case '\r':
-                    break; // normalize CRLF to the <br/> emitted for \n
+                    // CRLF is one line break, emitted for its \n; a carriage
+                    // return on its own is a line break too.
+                    if (i + 1 == value.Length || value[i + 1] != '\n')
+                    {
+                        builder.Append("<br/>");
+                    }
+
+                    break;
+                case '`':
+                    // "`...`" is a Markdown string to Mermaid, with its own syntax.
+                    builder.Append("#96;");
+                    break;
+                case ':' when escapeColons:
+                    builder.Append("#58;");
+                    break;
                 default:
                     builder.Append(character);
                     break;

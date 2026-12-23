@@ -107,6 +107,17 @@ All notable changes to Graph1x are documented in this file. The format follows
   an extra one. Edges are now written with the declared node's id. Graphs using
   the default comparer were not affected.
 
+- `ToMermaid` produced text that Mermaid rejects or renders differently from
+  the label supplied. An empty vertex label (`v0[""]`) or edge label (`|""|`)
+  failed the whole diagram: an empty vertex label is now written as a space and
+  an empty edge label as a plain arrow. A backtick is escaped, since a label
+  starting with one was read as a Markdown string. A label Mermaid could take
+  for a `style` or `classDef` statement, such as `style:#fff`, lost a character
+  when rendered; its colons are now escaped too. A carriage return on its own
+  is a line break instead of being dropped, and a label selector that returns
+  `null` gives an empty label instead of a `NullReferenceException`. Checked
+  against Mermaid 11.17.2.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
