@@ -215,7 +215,7 @@ public class UndirectedMultigraph<TVertex, TEdge> : IMutableGraph<TVertex, TEdge
     public IEnumerable<TEdge> AdjacentEdges(TVertex vertex)
     {
         Guard.VertexExists(_incidence, vertex);
-        return _incidence[vertex];
+        return _incidence[vertex].AsReadOnly(); // a view: the list itself could be cast back and changed
     }
 
     private TVertex OtherEndpoint(TEdge edge, TVertex vertex)

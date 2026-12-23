@@ -57,6 +57,15 @@ All notable changes to Graph1x are documented in this file. The format follows
   `Vertices`; removing edges inside a `foreach` over a matrix graph's edges
   used to appear to work and has to enumerate a copy (`.ToList()`) instead.
 
+- `DirectedMultigraph.OutEdges` / `InEdges`, `UndirectedMultigraph.AdjacentEdges`,
+  `Hypergraph.Hyperedges` / `IncidentHyperedges` and `Hyperedge.Vertices`
+  returned the graph's internal list or set, so a caller could cast the result
+  back and change it — also through `AsReadOnly()` and on a `ToFrozen()`
+  snapshot — leaving counts and incidence out of step. They now return
+  read-only views. The views are still live, and the declared return types are
+  unchanged; code that cast a result to `List<T>` or `HashSet<T>` no longer
+  can.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
