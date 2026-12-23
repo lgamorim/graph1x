@@ -101,7 +101,8 @@ public class GraphMlTests
 
         var restored = GraphMl.ParseDirected(graph.ToGraphMl());
 
-        Assert.True(restored.ContainsVertex("<a&b>"));
+        Assert.Equal(["<a&b>", "line\nbreak"], restored.Vertices);
+        Assert.Equal([new Edge<string>("<a&b>", "line\nbreak")], restored.Edges);
     }
 
     [Fact]
