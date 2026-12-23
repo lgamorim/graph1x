@@ -34,6 +34,14 @@ public class DirectedAcyclicGraph<TVertex, TEdge> : DirectedGraph<TVertex, TEdge
     public override bool AddEdge(TEdge edge)
     {
         ArgumentNullException.ThrowIfNull(edge);
+
+        // The default of an edge struct is not null but has no endpoints, and
+        // the comparison below would take two nulls for a self-loop.
+        if (edge.Source is null || edge.Target is null)
+        {
+            throw new ArgumentNullException(nameof(edge), "The edge has no source or no target vertex.");
+        }
+
         if (VertexComparer.Equals(edge.Source, edge.Target))
         {
             return false;

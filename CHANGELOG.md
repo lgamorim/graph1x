@@ -147,6 +147,10 @@ All notable changes to Graph1x are documented in this file. The format follows
   always ran to `maxIterations` without saying so. They now throw
   `ArgumentOutOfRangeException`; a tolerance of zero is still accepted.
 
+- `DirectedAcyclicGraph.AddEdge(default)` returned `false`, taking an edge
+  with no endpoints for a self-loop. It now throws `ArgumentNullException`, as
+  every other graph type does.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added
