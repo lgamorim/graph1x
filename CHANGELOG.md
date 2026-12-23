@@ -125,6 +125,14 @@ All notable changes to Graph1x are documented in this file. The format follows
   These characters are now written as entities, so every label is shown as
   text. A single `%` is unchanged. Checked against Mermaid 11.17.2.
 
+- The documentation of Dijkstra and A* said a negative edge weight is always
+  rejected with `NegativeWeightException`. It is rejected when the search
+  examines the edge: a point-to-point query stops as soon as the target is
+  settled, so a negative edge it never reaches goes unnoticed and the path
+  returned may not be the shortest. The XML documentation and the README now
+  say so. Behaviour is unchanged; scanning every edge first would cost O(E) per
+  query. Use Bellman-Ford when weights can be negative.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

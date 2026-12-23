@@ -9,6 +9,8 @@ namespace Graph1x.Algorithms;
 /// <see cref="AStarShortestPath{TVertex, TEdge, TWeight}"/>, or
 /// <see cref="FloydWarshallAllShortestPaths{TVertex, TEdge, TWeight}"/> directly
 /// when negative weights, a heuristic, or all-pairs results are needed.
+/// Dijkstra rejects a negative weight only on an edge it examines; see
+/// <see cref="DijkstraShortestPath{TVertex, TEdge, TWeight}"/>.
 /// </summary>
 public static class GraphShortestPathExtensions
 {

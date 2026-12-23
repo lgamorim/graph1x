@@ -6,7 +6,12 @@ namespace Graph1x.Algorithms;
 
 /// <summary>
 /// Dijkstra's shortest-path algorithm over a <see cref="PriorityQueue{TElement, TPriority}"/>.
-/// Requires non-negative edge weights; throws <see cref="NegativeWeightException"/> otherwise.
+/// Requires non-negative edge weights. A negative weight is rejected with
+/// <see cref="NegativeWeightException"/> when the search examines its edge;
+/// the graph is not scanned beforehand. A point-to-point query stops as soon
+/// as the target is settled, so a negative edge it never reaches goes
+/// unnoticed, and the path returned is then not guaranteed to be the shortest.
+/// A single-source query examines every edge reachable from the source.
 /// </summary>
 /// <typeparam name="TVertex">The vertex type.</typeparam>
 /// <typeparam name="TEdge">The edge type.</typeparam>

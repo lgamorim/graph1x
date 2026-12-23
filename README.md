@@ -186,7 +186,7 @@ new AStarShortestPath<Cell, WeightedEdge<Cell, int>, int>(e => e.Weight, Manhatt
     .FindPath(grid, start, goal);
 ```
 
-Dijkstra and A* reject negative weights with `NegativeWeightException` and point you to Bellman-Ford.
+Dijkstra and A* require non-negative weights: they throw `NegativeWeightException` for a negative edge they examine and point you to Bellman-Ford. They do not scan the graph first — a point-to-point query stops as soon as the target is settled — so a negative edge the search never reaches goes unnoticed, and results are only guaranteed on graphs without negative weights.
 
 Need alternatives, not just the optimum? Yen's algorithm enumerates simple paths lazily in nondecreasing weight — take as many as you need and stop paying:
 
