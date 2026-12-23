@@ -38,6 +38,18 @@ jobs:
       - name: Pack
         run: dotnet pack src/Graph1x/Graph1x.csproj -c Release --no-build -o packages
 
+      # A tag that does not match <Version> would publish the wrong version, or
+      # nothing at all once --skip-duplicate swallows the push, under a release
+      # titled after the tag.
+      - name: Check the tag matches the packed version
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ ! -f "packages/Graph1x.$version.nupkg" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the packed version: $(ls packages | tr "\n" " ")"
+            exit 1
+          fi
+
       - name: Extract release notes from CHANGELOG
         if: github.event_name == 'push' && github.ref_type == 'tag'
         run: |
