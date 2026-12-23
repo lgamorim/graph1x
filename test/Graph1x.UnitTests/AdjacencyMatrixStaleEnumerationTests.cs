@@ -62,7 +62,7 @@ public class AdjacencyMatrixStaleEnumerationTests
     }
 
     [Fact]
-    public void Edges_MutatedDuringEnumeration_Throws()
+    public void Edges_VertexRemovedDuringEnumeration_Throws()
     {
         var graph = new DirectedAdjacencyMatrixGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
@@ -79,7 +79,7 @@ public class AdjacencyMatrixStaleEnumerationTests
     }
 
     [Fact]
-    public void OutEdges_MutatedDuringEnumeration_Throws()
+    public void OutEdges_VertexRemovedDuringEnumeration_Throws()
     {
         var graph = new DirectedAdjacencyMatrixGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
@@ -89,9 +89,96 @@ public class AdjacencyMatrixStaleEnumerationTests
         {
             foreach (var edge in graph.OutEdges("a"))
             {
-                graph.RemoveEdge(edge);
+                graph.RemoveVertex(edge.Target);
             }
         });
+    }
+
+    [Fact]
+    public void OutEdges_EdgesRemovedDuringEnumeration_RemovesEveryEdge()
+    {
+        var graph = new DirectedAdjacencyMatrixGraph<string, Edge<string>>();
+        graph.AddEdge(new Edge<string>("a", "b"));
+        graph.AddEdge(new Edge<string>("a", "c"));
+        graph.AddEdge(new Edge<string>("a", "d"));
+
+        var seen = new List<Edge<string>>();
+        foreach (var edge in graph.OutEdges("a"))
+        {
+            seen.Add(edge);
+            graph.RemoveEdge(edge);
+        }
+
+        Assert.Equal([new Edge<string>("a", "b"), new Edge<string>("a", "c"), new Edge<string>("a", "d")], seen);
+        Assert.Equal(0, graph.EdgeCount);
+    }
+
+    [Fact]
+    public void Edges_EdgesRemovedDuringEnumeration_RemovesTheChosenEdges()
+    {
+        var graph = new DirectedAdjacencyMatrixGraph<int, Edge<int>>();
+        for (var source = 0; source < 3; source++)
+        {
+            for (var target = 0; target < 3; target++)
+            {
+                graph.AddEdge(new Edge<int>(source, target));
+            }
+        }
+
+        foreach (var edge in graph.Edges)
+        {
+            if (edge.Source == edge.Target)
+            {
+                graph.RemoveEdge(edge);
+            }
+        }
+
+        Assert.Equal(6, graph.EdgeCount);
+        Assert.DoesNotContain(graph.Edges, edge => edge.Source == edge.Target);
+    }
+
+    [Fact]
+    public void AdjacentEdges_UndirectedGraphEdgesRemovedDuringEnumeration_RemovesEveryEdge()
+    {
+        var graph = new UndirectedAdjacencyMatrixGraph<string, Edge<string>>();
+        graph.AddEdge(new Edge<string>("a", "b"));
+        graph.AddEdge(new Edge<string>("a", "c"));
+        graph.AddEdge(new Edge<string>("b", "c"));
+
+        var seen = 0;
+        foreach (var edge in graph.AdjacentEdges("a"))
+        {
+            graph.RemoveEdge(edge);
+            seen++;
+        }
+
+        Assert.Equal(2, seen);
+        Assert.Equal([new Edge<string>("b", "c")], graph.Edges);
+    }
+
+    [Fact]
+    public void Edges_EdgeAddedDuringEnumerationGrowingTheMatrix_DoesNotThrow()
+    {
+        var graph = new DirectedAdjacencyMatrixGraph<int, Edge<int>>();
+        graph.AddEdge(new Edge<int>(0, 1));
+        graph.AddEdge(new Edge<int>(1, 2));
+        graph.AddEdge(new Edge<int>(2, 3));
+
+        var seen = new List<Edge<int>>();
+        foreach (var edge in graph.Edges)
+        {
+            seen.Add(edge);
+            if (edge.Target == 1)
+            {
+                // A fifth and a sixth vertex: the matrix starts at four and is reallocated.
+                graph.AddEdge(new Edge<int>(4, 5));
+            }
+        }
+
+        Assert.Equal(4, graph.EdgeCount);
+        Assert.Equal(
+            [new Edge<int>(0, 1), new Edge<int>(1, 2), new Edge<int>(2, 3), new Edge<int>(4, 5)],
+            seen);
     }
 
     [Fact]
@@ -119,23 +206,24 @@ public class AdjacencyMatrixStaleEnumerationTests
     }
 
     [Fact]
-    public void AdjacentEdges_DirectedGraphMutatedBetweenItsRowAndColumn_Throws()
+    public void AdjacentEdges_DirectedGraphVertexRemovedBetweenItsRowAndColumn_Throws()
     {
         var graph = new DirectedAdjacencyMatrixGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));
         graph.AddEdge(new Edge<string>("c", "a"));
+        graph.AddVertex("unrelated");
 
         Assert.Throws<InvalidOperationException>(() =>
         {
-            foreach (var edge in graph.AdjacentEdges("a"))
+            foreach (var _ in graph.AdjacentEdges("a"))
             {
-                graph.AddVertex("z" + edge.Target);
+                graph.RemoveVertex("unrelated");
             }
         });
     }
 
     [Fact]
-    public void AdjacentEdges_UndirectedGraphMutatedDuringEnumeration_Throws()
+    public void AdjacentEdges_UndirectedGraphClearedDuringEnumeration_Throws()
     {
         var graph = new UndirectedAdjacencyMatrixGraph<string, Edge<string>>();
         graph.AddEdge(new Edge<string>("a", "b"));

@@ -24,9 +24,12 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
     private bool[,] _has;
     private TEdge[,] _matrix;
 
-    // Bumped by every mutation that changes the graph, so that a running
-    // enumeration can tell its row and column indexes are stale, as the
-    // enumerators of List and Dictionary do.
+    // Bumped by the two mutations that move or drop matrix indexes:
+    // RemoveVertex relocates the last vertex into the freed slot and Clear
+    // shrinks the arrays, so a running enumeration's row and column indexes
+    // would name another vertex or lie outside them. Adding a vertex or an
+    // edge and removing an edge leave every index where it was, so an
+    // enumeration carries on and sees the graph as it then is.
     private int _version;
 
     private protected AdjacencyMatrixGraphBase(IEqualityComparer<TVertex> vertexComparer)
@@ -91,7 +94,6 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
         EnsureCapacity(VertexCount + 1);
         _index.Add(vertex, VertexCount);
         _ordinals.Add(vertex);
-        _version++;
         return true;
     }
 
@@ -116,7 +118,6 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
         }
 
         EdgeCount++;
-        _version++;
         return true;
     }
 
@@ -224,7 +225,6 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
         }
 
         EdgeCount--;
-        _version++;
         return true;
     }
 
@@ -360,7 +360,7 @@ public abstract class AdjacencyMatrixGraphBase<TVertex, TEdge> : IMutableGraph<T
     {
         if (version != _version)
         {
-            throw new InvalidOperationException("The graph was modified; the enumeration cannot continue.");
+            throw new InvalidOperationException("A vertex was removed from the graph or the graph was cleared; the enumeration cannot continue.");
         }
     }
 

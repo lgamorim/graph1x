@@ -52,10 +52,10 @@ All notable changes to Graph1x are documented in this file. The format follows
   nothing, and after `Clear` they could throw `IndexOutOfRangeException`. A
   sequence now finds its vertex when it is enumerated, so one obtained earlier
   reflects the graph as it is, and throws `InvalidOperationException` if its
-  vertex has been removed. Changing the graph *during* an enumeration now throws
-  `InvalidOperationException`, as it does for the other graph types and for
-  `Vertices`; removing edges inside a `foreach` over a matrix graph's edges
-  used to appear to work and has to enumerate a copy (`.ToList()`) instead.
+  vertex has been removed. Calling `RemoveVertex` or `Clear` *during* an
+  enumeration now throws `InvalidOperationException` at the next step instead
+  of yielding wrong edges. Adding vertices or edges and removing edges during
+  an enumeration still work as they did in 1.1.0.
 
 - `DirectedMultigraph.OutEdges` / `InEdges`, `UndirectedMultigraph.AdjacentEdges`,
   `Hypergraph.Hyperedges` / `IncidentHyperedges` and `Hyperedge.Vertices`
