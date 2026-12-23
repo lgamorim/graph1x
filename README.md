@@ -258,12 +258,25 @@ graph.DegreeSequence();           // descending degrees
 graph.IsBipartite();              // 2-colorability (direction ignored)
 graph.FindBipartition();          // the two vertex sets, or null
 graph.Transpose();                // reversed copy of a directed graph
-graph.FindBridges();              // edges whose removal disconnects (undirected)
-graph.FindArticulationPoints();   // cut vertices (undirected)
-graph.BiconnectedComponents();    // maximal 2-connected edge sets; bridges are singletons
-graph.TwoEdgeConnectedComponents(); // vertex partition after removing all bridges
-dag.TransitiveClosure();          // u->v for every non-empty path; cycles gain self-loops
-dag.TransitiveReduction();        // minimal edge set with the same reachability (DAGs only)
+
+// Cut elements are defined on undirected graphs.
+var roads = Graph.Undirected<string>()
+    .AddEdge("Lisbon", "Porto")
+    .AddEdge("Porto", "Braga")
+    .Build();
+roads.FindBridges();              // edges whose removal disconnects
+roads.FindArticulationPoints();   // cut vertices
+roads.BiconnectedComponents();    // maximal 2-connected edge sets; bridges are singletons
+roads.TwoEdgeConnectedComponents(); // vertex partition after removing all bridges
+
+// Closure and reduction are defined on directed graphs.
+var steps = Graph.Directed<string>()
+    .AddEdge("compile", "test")
+    .AddEdge("test", "package")
+    .AddEdge("compile", "package")
+    .Build();
+steps.TransitiveClosure();        // u->v for every non-empty path; cycles gain self-loops
+steps.TransitiveReduction();      // minimal edge set with the same reachability (DAGs only)
 
 var coloring = graph.ColorVertices();  // DSatur; ColorCount bounds the chromatic number
 coloring.ColorOf("a");                 // 0-based color, adjacent vertices always differ
@@ -271,12 +284,12 @@ coloring.ColorOf("a");                 // 0-based color, adjacent vertices alway
 // Set operations return a new graph of the same family (inputs untouched):
 graph.Subgraph(["a", "b", "c"]);  // induced: kept vertices + edges between them
 first.Union(second);              // all vertices and edges of both (direction must agree)
-graph.Complement();               // edge exactly where the original has none (simple graphs)
+roads.Complement();               // edge exactly where the original has none (simple, unweighted graphs)
 
-graph.Diameter();                 // longest shortest path (hops, or pass a weight selector)
-graph.Radius();                   // smallest eccentricity
-graph.Center();                   // vertices at eccentricity == radius
-graph.AveragePathLength();        // mean distance over ordered pairs
+roads.Diameter();                 // longest shortest path (hops, or pass a weight selector)
+roads.Radius();                   // smallest eccentricity
+roads.Center();                   // vertices at eccentricity == radius
+roads.AveragePathLength();        // mean distance over ordered pairs
 ```
 
 Distance metrics require a connected graph (strongly connected when directed) and throw `InvalidOperationException` otherwise — no sentinel infinities.
@@ -327,7 +340,7 @@ using Graph1x.Hypergraphs;
 var teams = new Hypergraph<string>();
 var kickoff = teams.AddHyperedge("ana", "bruno", "carla"); // returns a handle
 teams.Degree("ana");             // number of incident hyperedges
-teams.AreConnected("ana", "dora");
+teams.AreConnected("ana", "carla"); // true: they share a hyperedge
 teams.ConnectedComponents();
 teams.RemoveHyperedge(kickoff);
 
@@ -392,7 +405,7 @@ var xml = graph.ToGraphMl(new GraphMlExportOptions<City, Edge<City>>
 var doc = GraphMl.ParseDocument(xml);       // GraphJson.ParseDocument for JSON
 doc.Graph;                                  // the structure, as usual
 doc.VertexData["Lisbon"]["population"];     // 545000 — typed per the key declaration
-doc.EdgeData[0];                            // per-edge attributes, in insertion order
+doc.EdgeData[0];                            // per-edge attributes, in the document's edge order
 ```
 
 JSON uses the node-link shape shared with NetworkX/D3 (`{ "directed": …, "nodes": […], "edges": […] }`), written without reflection:
