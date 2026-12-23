@@ -90,6 +90,16 @@ All notable changes to Graph1x are documented in this file. The format follows
   vertex of the parsed graph could throw `KeyNotFoundException`. Every vertex
   of the graph now has an entry, empty when the document gave it no data.
 
+- `ToGraphMl` wrote two `<key>` elements with the same `id` when a vertex
+  attribute and an edge attribute had the same name (or a vertex attribute was
+  named `weight` next to `EdgeWeight`), which is invalid GraphML;
+  `GraphMl.ParseDocument` then typed both by the later declaration or threw
+  `FormatException`. A key whose name is already taken now gets a qualified id
+  (`edge.label`), with `attr.name` unchanged; documents without such a clash
+  come out exactly as before. `ParseDocument` also resolves a data element by
+  the key declared for its own element kind first, so files written by earlier
+  versions read correctly.
+
 ## [1.1.0] - 2026-09-07
 
 ### Added

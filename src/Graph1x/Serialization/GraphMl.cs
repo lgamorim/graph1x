@@ -15,6 +15,8 @@ namespace Graph1x.Serialization;
 /// </summary>
 public static class GraphMl
 {
+    private const string AnyDomain = "";
+
     /// <summary>Parses a GraphML document, choosing directedness from its <c>edgedefault</c>.</summary>
     /// <param name="xml">The GraphML document text.</param>
     /// <returns>A directed or undirected multigraph over string vertex ids.</returns>
@@ -108,7 +110,7 @@ public static class GraphMl
                     var id = element.Attribute("id")?.Value
                         ?? throw new FormatException("A <node> element is missing the required id attribute.");
                     graph.AddVertex(id);
-                    vertexData[id] = ReadDataElements(element, keys);
+                    vertexData[id] = ReadDataElements(element, keys, "node");
                     break;
 
                 case "edge":
@@ -117,7 +119,7 @@ public static class GraphMl
                     var target = element.Attribute("target")?.Value
                         ?? throw new FormatException("An <edge> element is missing the required target attribute.");
                     graph.AddEdge(new Edge<string>(source, target));
-                    edgeData.Add(ReadDataElements(element, keys));
+                    edgeData.Add(ReadDataElements(element, keys, "edge"));
 
                     // An edge may name a vertex that has no <node> element, or
                     // whose <node> comes later and then replaces this entry. It
@@ -134,10 +136,18 @@ public static class GraphMl
         return new GraphDocument(graph, vertexData, edgeData);
     }
 
-    private static Dictionary<string, (string Name, GraphAttributeType Type)> ReadKeyDeclarations(
+    /// <summary>
+    /// Reads the <c>&lt;key&gt;</c> declarations, indexed by (domain, id). Ids
+    /// should be unique in a document, but files exist in which a node key and
+    /// an edge key share one (Graph1x wrote them up to 1.1.0), so the domain
+    /// is part of the index. Every declaration is also indexed under the empty
+    /// domain, later ones replacing earlier ones, as the fallback for a key
+    /// declared for all elements or used outside its domain.
+    /// </summary>
+    private static Dictionary<(string Domain, string Id), (string Name, GraphAttributeType Type)> ReadKeyDeclarations(
         XElement graphElement)
     {
-        var keys = new Dictionary<string, (string Name, GraphAttributeType Type)>();
+        var keys = new Dictionary<(string Domain, string Id), (string Name, GraphAttributeType Type)>();
         var root = graphElement.Parent;
         if (root is null)
         {
@@ -162,7 +172,11 @@ public static class GraphMl
                 "double" => GraphAttributeType.Double,
                 _ => GraphAttributeType.String,
             };
-            keys[id] = (name, type);
+            keys[(AnyDomain, id)] = (name, type);
+            if (key.Attribute("for")?.Value is { } domain)
+            {
+                keys[(domain, id)] = (name, type);
+            }
         }
 
         return keys;
@@ -170,7 +184,8 @@ public static class GraphMl
 
     private static IReadOnlyDictionary<string, object> ReadDataElements(
         XElement element,
-        Dictionary<string, (string Name, GraphAttributeType Type)> keys)
+        Dictionary<(string Domain, string Id), (string Name, GraphAttributeType Type)> keys,
+        string domain)
     {
         var data = new Dictionary<string, object>();
         foreach (var child in element.Elements().Where(e => e.Name.LocalName == "data"))
@@ -181,7 +196,8 @@ public static class GraphMl
                 continue;
             }
 
-            var (name, type) = keys.TryGetValue(keyId, out var declared)
+            var (name, type) = keys.TryGetValue((domain, keyId), out var declared)
+                || keys.TryGetValue((AnyDomain, keyId), out declared)
                 ? declared
                 : (keyId, GraphAttributeType.String);
             data[name] = ParseTypedValue(child.Value, type, name);
